@@ -1,0 +1,39 @@
+[package]
+name = "termpro"
+version = "1.0.0"
+edition = "2021"
+description = "Term Pro - portable TCP & serial terminal with SICK / FedEx parser"
+publish = false
+default-run = "termpro"
+
+[[bin]]
+name = "termpro"
+path = "src/main.rs"
+
+# Term Pro - Diagnostics: sends fixed or generated test messages on a timer
+[[bin]]
+name = "termpro-diag"
+path = "src/diag/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["image-ico"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serialport = { version = "4", default-features = false }
+regex = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+rfd = { version = "0.15", default-features = false }
+
+[features]
+# Embeds the UI into the exe (no dev server). Always on: this is a portable app.
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

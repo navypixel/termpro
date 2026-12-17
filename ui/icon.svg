@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Term Pro icon (40 px and up): a terminal window with a lightning bolt -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a2233"/>
+      <stop offset=".55" stop-color="#18151d"/>
+      <stop offset="1" stop-color="#110f14"/>
+    </linearGradient>
+    <linearGradient id="strip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3046"/>
+      <stop offset="1" stop-color="#2c2436"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2=".35" y2="1">
+      <stop offset="0" stop-color="#b8f0ff"/>
+      <stop offset=".4" stop-color="#4cc2ff"/>
+      <stop offset="1" stop-color="#7b61ff"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="128" cy="154" r="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4cc2ff" stop-opacity=".42"/>
+      <stop offset=".55" stop-color="#6b5cff" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#6b5cff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="win"><rect x="8" y="8" width="240" height="240" rx="52"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#win)">
+    <rect x="8" y="8" width="240" height="240" fill="url(#bg)"/>
+    <rect x="8" y="8" width="240" height="52" fill="url(#strip)"/>
+    <rect x="8" y="59" width="240" height="2" fill="#000" opacity=".35"/>
+    <circle cx="128" cy="154" r="92" fill="url(#glow)"/>
+  </g>
+
+  <!-- window dots: the server / serial / thru colours from the app -->
+  <circle cx="50" cy="34" r="9" fill="#ff6b9a"/>
+  <circle cx="78" cy="34" r="9" fill="#f0a830"/>
+  <circle cx="106" cy="34" r="9" fill="#3ccf91"/>
+
+  <!-- bolt (the app's logo path, scaled) -->
+  <g transform="translate(47.5 70) scale(7)">
+    <path d="M13.5 2 4 13.5h6.2L9 22l10-12.2h-6.4z" fill="#000" opacity=".35" transform="translate(.25 .45)"/>
+    <path d="M13.5 2 4 13.5h6.2L9 22l10-12.2h-6.4z" fill="url(#bolt)"/>
+  </g>
+
+  <!-- prompt cursor -->
+  <rect x="176" y="208" width="34" height="9" rx="3" fill="#e9e4f2" opacity=".78"/>
+
+  <!-- rim + top highlight -->
+  <rect x="9" y="9" width="238" height="238" rx="51" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="2"/>
+</svg>

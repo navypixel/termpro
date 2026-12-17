@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Term Pro - Diagnostics</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="diag.css">
+</head>
+<body data-theme="dark" class="solid">
+<div id="app">
+
+  <!-- ================= title bar ================= -->
+  <header class="titlebar" data-tauri-drag-region>
+    <div class="brand" data-tauri-drag-region>
+      <img class="logo" src="diag-small.svg" alt="">
+      <span data-tauri-drag-region>Term Pro <span class="brand-sub">Diagnostics</span></span>
+    </div>
+    <div class="drag-fill" data-tauri-drag-region></div>
+    <div class="winctl">
+      <button id="wMin" title="Minimise"><i class="ic">&#xE921;</i></button>
+      <button id="wMax" title="Maximise"><i class="ic">&#xE922;</i></button>
+      <button id="wClose" class="close" title="Close"><i class="ic">&#xE8BB;</i></button>
+    </div>
+  </header>
+
+  <!-- ================= tabs + toolbar ================= -->
+  <nav class="tabs-row">
+    <div class="tabs" id="tabs">
+      <button data-page="gen" class="active">Generator</button>
+      <button data-page="about">About</button>
+    </div>
+    <div class="toolbar">
+      <div class="seg" id="termTools">
+        <button id="tbClear" title="Clear the terminal"><i class="ic">&#xE74D;</i></button>
+        <button id="tbPause" title="Pause auto-scroll"><i class="ic">&#xE769;</i></button>
+        <button id="tbCopy" title="Copy terminal text"><i class="ic">&#xE8C8;</i></button>
+      </div>
+      <button class="tb" id="tbReset" title="Reset counters and message number"><i class="ic">&#xE72C;</i><span>Reset</span></button>
+    </div>
+  </nav>
+
+  <!-- ================= metric cards ================= -->
+  <section class="cards">
+    <div class="card" data-k="link">
+      <div class="card-h"><span class="dot"></span><span>Connection</span><span class="max" id="max-link"></span></div>
+      <div class="big"><span class="v" id="v-link">Off</span><span class="u" id="u-link"></span></div>
+      <div class="sub" id="s-link">Not connected</div>
+    </div>
+    <div class="card" data-k="sent">
+      <div class="card-h"><span class="dot"></span><span>Sent</span><span class="max" id="max-sent"></span></div>
+      <div class="big"><span class="v" id="v-sent">0</span><span class="u">messages</span></div>
+      <div class="sub" id="s-sent">0 B</div>
+      <canvas class="spark" id="sp-sent"></canvas>
+    </div>
+    <div class="card" data-k="rate">
+      <div class="card-h"><span class="dot"></span><span>Rate</span><span class="max" id="max-rate"></span></div>
+      <div class="big"><span class="v" id="v-rate">0</span><span class="u">msg/s</span></div>
+      <div class="sub" id="s-rate">0 B/s out</div>
+      <canvas class="spark" id="sp-rate"></canvas>
+    </div>
+    <div class="card" data-k="recv">
+      <div class="card-h"><span class="dot"></span><span>Received</span><span class="max" id="max-recv"></span></div>
+      <div class="big"><span class="v" id="v-recv">0</span><span class="u" id="u-recv">B</span></div>
+      <div class="sub" id="s-recv">Replies from the device</div>
+      <canvas class="spark" id="sp-recv"></canvas>
+    </div>
+    <div class="card" data-k="timer">
+      <div class="card-h"><span class="dot"></span><span>Timer</span><span class="max" id="max-timer"></span></div>
+      <div class="big"><span class="v" id="v-timer">Idle</span><span class="u" id="u-timer"></span></div>
+      <div class="sub" id="s-timer">Press Start to send on a timer</div>
+      <div class="progress"><i id="timerBar"></i></div>
+    </div>
+  </section>
+
+  <!-- ================= main area ================= -->
+  <main class="main diag">
+    <!-- settings column -->
+    <div class="content form-col page active" id="page-gen-left">
+      <div class="form">
+
+        <h3><i class="ic">&#xE839;</i>Connection</h3>
+        <div class="segm full" id="linkSeg"><button data-v="tcp">TCP client</button><button data-v="serial">Serial</button></div>
+        <div id="tcpBox" class="rows">
+          <label class="r"><span>Server IP</span><input id="host" spellcheck="false"></label>
+          <label class="r"><span>Port</span><input id="port" class="port" maxlength="5" inputmode="numeric"></label>
+        </div>
+        <div id="serBox" class="rows">
+          <label class="r"><span>COM port</span>
+            <span class="inline"><select id="serPort" class="grow"></select><button class="btn icon" id="serRefresh" title="Rescan COM ports"><i class="ic">&#xE72C;</i></button></span></label>
+          <label class="r"><span>Baud</span><input id="serBaud" list="bauds" inputmode="numeric"></label>
+          <datalist id="bauds">
+            <option>1200</option><option>2400</option><option>4800</option><option>9600</option>
+            <option>19200</option><option>38400</option><option>57600</option><option>115200</option>
+            <option>230400</option><option>460800</option><option>921600</option>
+          </datalist>
+          <div class="r3">
+            <label><span>Data</span><select id="serData"><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+            <label><span>Parity</span><select id="serParity"><option>None</option><option>Even</option><option>Odd</option></select></label>
+            <label><span>Stop</span><select id="serStop"><option>1</option><option>2</option></select></label>
+          </div>
+          <label class="r"><span>Handshake</span><select id="serHs"><option>OFF</option><option>RTS/CTS</option><option>XON/XOFF</option></select></label>
+        </div>
+        <div class="btnrow">
+          <button class="btn primary" id="connect"><i class="ic">&#xE71B;</i>Connect</button>
+          <button class="btn" id="disconnect" disabled><i class="ic">&#xE711;</i>Disconnect</button>
+          <span class="state" id="linkState"><i class="sdot"></i><span>Not connected</span></span>
+        </div>
+
+        <h3><i class="ic">&#xE8BD;</i>Message</h3>
+        <div class="rows">
+          <label class="r"><span>Type</span><select id="mode"></select></label>
+          <label class="r" id="fixedRow"><span>Text</span><input id="fixed" spellcheck="false" placeholder="e.g. <STX>test {n}<ETX>"></label>
+          <div class="hint" id="fixedHint"><b>&lt;STX&gt; &lt;ETX&gt; &lt;CR&gt; &lt;LF&gt; &lt;0x1B&gt;</b> send control characters &middot; <b>{n}</b> message number &middot; <b>{time}</b> clock</div>
+          <label class="r"><span>Ending</span><select id="ending">
+            <option value="none">None</option><option value="cr">CR</option><option value="lf">LF</option><option value="crlf">CR LF</option>
+            <option value="stxetx">STX &hellip; ETX</option><option value="crlf_wrap">CR &hellip; LF (Volume MID)</option>
+          </select></label>
+        </div>
+
+        <div id="genBox">
+          <h4>Random values</h4>
+          <div class="ranges">
+            <span></span><small>Min</small><small>Max</small>
+            <span>Length (cm)</span><input type="number" id="len_min" step="0.1" min="0" max="999.9"><input type="number" id="len_max" step="0.1" min="0" max="999.9">
+            <span>Width (cm)</span><input type="number" id="wid_min" step="0.1" min="0" max="999.9"><input type="number" id="wid_max" step="0.1" min="0" max="999.9">
+            <span>Height (cm)</span><input type="number" id="hgt_min" step="0.1" min="0" max="999.9"><input type="number" id="hgt_max" step="0.1" min="0" max="999.9">
+            <span class="wtRow">Weight (kg)</span><input class="wtRow" type="number" id="wt_min" step="0.1" min="0" max="999.9"><input class="wtRow" type="number" id="wt_max" step="0.1" min="0" max="999.9">
+            <span class="bcRow">Barcode chars</span><input class="bcRow" type="number" id="bc_min" min="1" max="50"><input class="bcRow" type="number" id="bc_max" min="1" max="50">
+          </div>
+          <div class="rows">
+            <div class="r3 bcRow">
+              <label><span>Barcodes</span><select id="bc_count"><option>1</option><option>2</option><option>3</option></select></label>
+              <label><span>Characters</span><select id="bc_chars"><option value="digits">0-9</option><option value="alnum">0-9 A-Z</option></select></label>
+              <label><span>No-read %</span><input type="number" id="noread_pct" min="0" max="100"></label>
+            </div>
+            <label class="r bcRow"><span>System ID</span><input id="system" maxlength="15" spellcheck="false"></label>
+            <label class="r"><span>Zero dims %</span><input type="number" id="zero_pct" min="0" max="100" class="port"></label>
+          </div>
+        </div>
+
+        <h3><i class="ic">&#xE916;</i>Timing</h3>
+        <div class="rows">
+          <label class="r"><span>Every</span><span class="inline"><input type="number" id="interval" min="0.01" step="0.1" class="num"><span class="unit">seconds</span></span></label>
+          <div class="chips" id="quick"></div>
+          <label class="r"><span>Stop after</span><span class="inline"><input type="number" id="count" min="0" step="1" class="num"><span class="unit">messages (0 = never)</span></span></label>
+        </div>
+        <div class="btnrow big-btns">
+          <button class="btn primary" id="start"><i class="ic">&#xE768;</i>Start</button>
+          <button class="btn" id="stop" disabled><i class="ic">&#xE71A;</i>Stop</button>
+          <button class="btn" id="once"><i class="ic">&#xE724;</i>Send once</button>
+        </div>
+
+        <h4>Next message</h4>
+        <div class="preview" id="preview"></div>
+      </div>
+    </div>
+
+    <!-- terminal -->
+    <div class="content page active" id="page-gen">
+      <div class="term-wrap"><div class="term" id="term"></div><div class="term-badge">Auto-scroll paused</div></div>
+      <div class="term-foot">
+        <label class="own"><input type="checkbox" id="ownLine">Each sent message on its own line</label>
+        <span>Right-click the terminal for timestamps, labels and special characters.</span>
+      </div>
+    </div>
+
+    <!-- about -->
+    <div class="content page about-page" id="page-about">
+      <div class="about">
+        <img class="logo big" src="diag.svg" alt="">
+        <h1>Term Pro &mdash; Diagnostics</h1>
+        <div class="ver" id="aboutVer">Version 1.0.0</div>
+        <p>Sends test traffic to a TCP server or serial device, on a timer you choose.</p>
+        <ul>
+          <li>Fixed string &mdash; with control characters, message number and clock</li>
+          <li>Dims &amp; Weight, Dims Only, Volume MID &mdash; random dimensions and weight in the SICK SIM format</li>
+          <li>FedEx ADC 3.3.1 &mdash; SE telegrams with random dimensions, weight and 1&ndash;3 barcodes of 1&ndash;50 characters, optional no-reads</li>
+          <li>Every generated format is checked against Term Pro's own parser</li>
+        </ul>
+        <p class="muted">Uses Term Pro's theme and accent colour. Settings are saved next to the exe.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= status bar ================= -->
+  <footer class="statusbar">
+    <span class="chip" id="sbVer">v1.0.0</span>
+    <span>Sent <b id="sbSent">0 B</b></span>
+    <span>Received <b id="sbRecv">0 B</b></span>
+    <span>Errors <b id="sbErr">0</b></span>
+    <span>Next number <b id="sbSeq">1</b></span>
+    <span class="grow"></span>
+    <span class="chip"><i class="ic">&#xE8B7;</i>Portable</span>
+  </footer>
+</div>
+
+<div id="toasts"></div>
+<script src="../term.js"></script>
+<script src="diag.js"></script>
+</body>
+</html>

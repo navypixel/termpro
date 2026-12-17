@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Term Pro Diagnostics icon (40 px and up): orange bolt with a cog -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2e2430"/>
+      <stop offset=".55" stop-color="#1a1519"/>
+      <stop offset="1" stop-color="#120f12"/>
+    </linearGradient>
+    <linearGradient id="strip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d3138"/>
+      <stop offset="1" stop-color="#2e252b"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2=".35" y2="1">
+      <stop offset="0" stop-color="#ffe3a6"/>
+      <stop offset=".42" stop-color="#ff9b3d"/>
+      <stop offset="1" stop-color="#f2542d"/>
+    </linearGradient>
+    <linearGradient id="cog" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff1dc"/>
+      <stop offset="1" stop-color="#ffb35c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="120" cy="150" r="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3d" stop-opacity=".40"/>
+      <stop offset=".55" stop-color="#f2542d" stop-opacity=".13"/>
+      <stop offset="1" stop-color="#f2542d" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="win"><rect x="8" y="8" width="240" height="240" rx="52"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#win)">
+    <rect x="8" y="8" width="240" height="240" fill="url(#bg)"/>
+    <rect x="8" y="8" width="240" height="52" fill="url(#strip)"/>
+    <rect x="8" y="59" width="240" height="2" fill="#000" opacity=".35"/>
+    <circle cx="120" cy="150" r="92" fill="url(#glow)"/>
+  </g>
+
+  <circle cx="50" cy="34" r="9" fill="#ff6b9a"/>
+  <circle cx="78" cy="34" r="9" fill="#f0a830"/>
+  <circle cx="106" cy="34" r="9" fill="#3ccf91"/>
+
+  <!-- bolt -->
+  <g transform="translate(37 66) scale(7)">
+    <path d="M13.5 2 4 13.5h6.2L9 22l10-12.2h-6.4z" fill="#000" opacity=".35" transform="translate(.25 .45)"/>
+    <path d="M13.5 2 4 13.5h6.2L9 22l10-12.2h-6.4z" fill="url(#bolt)"/>
+  </g>
+
+  <!-- cog over the bolt's lower right -->
+  <g transform="translate(180 184)">
+    <circle r="56" fill="#141114"/>
+    <circle r="40" fill="none" stroke="url(#cog)" stroke-width="16" stroke-dasharray="15.71 15.71" transform="rotate(11.25)"/>
+    <circle r="33" fill="url(#cog)"/>
+    <circle r="13" fill="#141114"/>
+  </g>
+
+  <rect x="9" y="9" width="238" height="238" rx="51" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="2"/>
+</svg>

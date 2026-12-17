@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Term Pro Diagnostics icon (16-32 px) -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#33282f"/>
+      <stop offset="1" stop-color="#151114"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2=".35" y2="1">
+      <stop offset="0" stop-color="#ffe3a6"/>
+      <stop offset=".45" stop-color="#ff9b3d"/>
+      <stop offset="1" stop-color="#f2542d"/>
+    </linearGradient>
+    <linearGradient id="cog" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff1dc"/>
+      <stop offset="1" stop-color="#ffb35c"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="29" height="29" rx="6.5" fill="none" stroke="#fff" stroke-opacity=".16"/>
+  <g transform="translate(1.2 1.8) scale(1.12)">
+    <path d="M13.5 2 4 13.5h6.2L9 22l10-12.2h-6.4z" fill="url(#bolt)"/>
+  </g>
+  <g transform="translate(22.6 22.6)">
+    <circle r="7.6" fill="#151114"/>
+    <circle r="5.3" fill="none" stroke="url(#cog)" stroke-width="2.6" stroke-dasharray="2.08 2.08" transform="rotate(11.25)"/>
+    <circle r="4.3" fill="url(#cog)"/>
+    <circle r="1.7" fill="#151114"/>
+  </g>
+</svg>

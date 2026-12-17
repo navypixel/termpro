@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Term Pro</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="dark">
+<div id="app">
+
+  <!-- ================= title bar ================= -->
+  <header class="titlebar" data-tauri-drag-region>
+    <div class="brand" data-tauri-drag-region>
+      <img class="logo" src="icon-small.svg" alt="">
+      <span data-tauri-drag-region>Term Pro</span>
+    </div>
+    <div class="drag-fill" data-tauri-drag-region></div>
+    <div class="winctl">
+      <button id="wMin" title="Minimise"><i class="ic">&#xE921;</i></button>
+      <button id="wMax" title="Maximise"><i class="ic">&#xE922;</i></button>
+      <button id="wClose" class="close" title="Close"><i class="ic">&#xE8BB;</i></button>
+    </div>
+  </header>
+
+  <!-- ================= tabs + toolbar ================= -->
+  <nav class="tabs-row">
+    <div class="tabs" id="tabs">
+      <button data-page="server" class="active">TCP Server</button>
+      <button data-page="client">TCP Client</button>
+      <button data-page="serial">Serial</button>
+      <button data-page="parser">Parser</button>
+      <button data-page="settings">Settings</button>
+      <button data-page="about">About</button>
+    </div>
+    <div class="toolbar">
+      <div class="seg" id="termTools">
+        <button id="tbClear" title="Clear this terminal"><i class="ic">&#xE74D;</i></button>
+        <button id="tbPause" title="Pause auto-scroll"><i class="ic">&#xE769;</i></button>
+        <button id="tbCopy" title="Copy terminal text"><i class="ic">&#xE8C8;</i></button>
+      </div>
+      <button class="tb" id="tbLog" title="Start a session log"><i class="ic">&#xE7C1;</i><span>Log</span></button>
+      <button class="tb icon" id="tbPane" title="Show / hide the details pane"><i class="ic">&#xE89F;</i></button>
+    </div>
+  </nav>
+
+  <!-- ================= metric cards ================= -->
+  <section class="cards">
+    <div class="card" data-k="server" data-go="server">
+      <div class="card-h"><span class="dot"></span><span>Server</span><span class="max" id="max-server"></span></div>
+      <div class="big"><span class="v" id="v-server">Off</span><span class="u" id="u-server"></span></div>
+      <div class="sub" id="s-server">Not listening</div>
+      <canvas class="spark" id="sp-server"></canvas>
+    </div>
+    <div class="card" data-k="client" data-go="client">
+      <div class="card-h"><span class="dot"></span><span>Client</span><span class="max" id="max-client"></span></div>
+      <div class="big"><span class="v" id="v-client">Off</span><span class="u" id="u-client"></span></div>
+      <div class="sub" id="s-client">Disconnected</div>
+      <canvas class="spark" id="sp-client"></canvas>
+    </div>
+    <div class="card" data-k="serial" data-go="serial">
+      <div class="card-h"><span class="dot"></span><span>Serial</span><span class="max" id="max-serial"></span></div>
+      <div class="big"><span class="v" id="v-serial">Closed</span><span class="u" id="u-serial"></span></div>
+      <div class="sub" id="s-serial">No port open</div>
+      <canvas class="spark" id="sp-serial"></canvas>
+    </div>
+    <div class="card" data-k="thru">
+      <div class="card-h"><span class="dot"></span><span>Throughput</span><span class="max" id="max-thru"></span></div>
+      <div class="big"><span class="v" id="v-thru">0</span><span class="u" id="u-thru">B/s</span></div>
+      <div class="sub" id="s-thru">R: 0 B/s&nbsp;&nbsp;S: 0 B/s</div>
+      <canvas class="spark" id="sp-thru"></canvas>
+    </div>
+    <div class="card" data-k="parser" data-go="parser">
+      <div class="card-h"><span class="dot"></span><span>Parser</span><span class="max" id="max-parser"></span></div>
+      <div class="big"><span class="v" id="v-parser">0</span><span class="u" id="u-parser">records</span></div>
+      <div class="sub" id="s-parser">Dims &amp; Weight</div>
+      <canvas class="spark" id="sp-parser"></canvas>
+    </div>
+  </section>
+
+  <!-- ================= main area ================= -->
+  <main class="main">
+    <div class="content">
+
+      <!-- TCP server -->
+      <section class="page active" id="page-server">
+        <div class="bar">
+          <label class="fld"><span>Your IP</span><select id="srvIp"></select></label>
+          <button class="btn icon" id="srvIpRefresh" title="Refresh IP addresses"><i class="ic">&#xE72C;</i></button>
+          <label class="fld"><span>Port</span><input id="srvPort" class="port" maxlength="5" inputmode="numeric"></label>
+          <button class="btn primary" id="srvStart"><i class="ic">&#xE768;</i>Start server</button>
+          <button class="btn" id="srvStop" disabled><i class="ic">&#xE71A;</i>Stop</button>
+          <span class="state" id="srvState"><i class="sdot"></i><span>Server stopped</span></span>
+        </div>
+        <div class="term-wrap"><div class="term" id="term-server"></div><div class="term-badge">Auto-scroll paused</div></div>
+        <div class="sendbox" data-which="server"></div>
+      </section>
+
+      <!-- TCP client -->
+      <section class="page" id="page-client">
+        <div class="bar">
+          <label class="fld"><span>Server IP</span><input id="cliHost" class="host" spellcheck="false"></label>
+          <label class="fld"><span>Port</span><input id="cliPort" class="port" maxlength="5" inputmode="numeric"></label>
+          <button class="btn primary" id="cliConnect"><i class="ic">&#xE71B;</i>Connect</button>
+          <button class="btn" id="cliDisconnect" disabled><i class="ic">&#xE711;</i>Disconnect</button>
+          <button class="btn" id="cliPing"><i class="ic">&#xE839;</i>Ping</button>
+          <span class="state" id="cliState"><i class="sdot"></i><span>Disconnected</span></span>
+        </div>
+        <div class="term-wrap"><div class="term" id="term-client"></div><div class="term-badge">Auto-scroll paused</div></div>
+        <div class="sendbox" data-which="client"></div>
+      </section>
+
+      <!-- Serial -->
+      <section class="page" id="page-serial">
+        <div class="bar wrap">
+          <label class="fld"><span>Port</span><select id="serPort" class="wide"></select></label>
+          <button class="btn icon" id="serRefresh" title="Rescan COM ports"><i class="ic">&#xE72C;</i></button>
+          <label class="fld"><span>Baud</span><input id="serBaud" class="baud" list="bauds" inputmode="numeric"></label>
+          <datalist id="bauds">
+            <option>1200</option><option>2400</option><option>4800</option><option>9600</option>
+            <option>19200</option><option>38400</option><option>57600</option><option>115200</option>
+            <option>230400</option><option>460800</option><option>921600</option>
+          </datalist>
+          <label class="fld"><span>Data</span><select id="serData"><option>5</option><option>6</option><option>7</option><option selected>8</option></select></label>
+          <label class="fld"><span>Parity</span><select id="serParity"><option>None</option><option>Even</option><option>Odd</option></select></label>
+          <label class="fld"><span>Stop</span><select id="serStop"><option>1</option><option>2</option></select></label>
+          <label class="fld"><span>Handshake</span><select id="serHs"><option>OFF</option><option>RTS/CTS</option><option>XON/XOFF</option></select></label>
+          <button class="btn primary" id="serOpen"><i class="ic">&#xE768;</i>Open port</button>
+          <button class="btn" id="serClose" disabled><i class="ic">&#xE71A;</i>Close</button>
+          <span class="state" id="serState"><i class="sdot"></i><span>Port closed</span></span>
+        </div>
+        <div class="term-wrap"><div class="term" id="term-serial"></div><div class="term-badge">Auto-scroll paused</div></div>
+        <div class="sendbox" data-which="serial"></div>
+      </section>
+
+      <!-- Parser -->
+      <section class="page" id="page-parser">
+        <div class="bar">
+          <label class="fld"><span>Mode</span><select id="pMode" class="wide"></select></label>
+          <div class="kpi"><b id="pRecords">0</b><small>records</small></div>
+          <div class="kpi" id="pRateBox"><b id="pRate">&ndash;</b><small>read rate</small></div>
+          <div class="grow"></div>
+          <button class="btn" id="pWeb"><i class="ic">&#xE774;</i>Web view</button>
+          <button class="btn" id="pXml"><i class="ic">&#xE896;</i>SIM XML</button>
+          <button class="btn" id="pCols"><i class="ic">&#xE71D;</i>Columns</button>
+          <button class="btn" id="pExport"><i class="ic">&#xEDE1;</i>Export CSV</button>
+          <button class="btn danger" id="pClear"><i class="ic">&#xE74D;</i>Clear</button>
+        </div>
+        <div class="table-wrap">
+          <table class="grid" id="pTable"><thead></thead><tbody></tbody></table>
+          <div class="empty" id="pEmpty">
+            <i class="ic">&#xE9D9;</i>
+            <div>Waiting for data&hellip;</div>
+            <small>Records appear here as soon as a TCP server, client or serial port receives a matching message.</small>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section class="page" id="page-settings">
+        <div class="settings">
+          <h2>Appearance</h2>
+          <div class="srow">
+            <div><b>Theme</b><small>Dark or light.</small></div>
+            <div class="segm" id="themeSeg"><button data-v="dark">Dark</button><button data-v="light">Light</button></div>
+          </div>
+          <div class="srow">
+            <div><b>Accent colour</b><small>Used for tabs, buttons and highlights.</small></div>
+            <div class="swatches" id="accentSw"></div>
+          </div>
+          <h2>Terminal</h2>
+          <div class="srow">
+            <div><b>Font</b><small>Monospaced font for terminals and the parser table.</small></div>
+            <div class="inline">
+              <select id="setFont" class="wide">
+                <option>Cascadia Mono</option><option>Consolas</option><option>Lucida Console</option><option>Courier New</option>
+              </select>
+              <input id="setFontSize" type="number" min="8" max="24" class="port">
+            </div>
+          </div>
+          <div class="srow">
+            <div><b>Timestamps</b><small>Show the time each line arrived.</small></div>
+            <div class="inline"><input type="color" id="setTsColor" title="Timestamp colour"><label class="switch"><input type="checkbox" id="setTs"><i></i></label></div>
+          </div>
+          <div class="srow">
+            <div><b>RX / TX label</b><small>Prefix each line with its direction.</small></div>
+            <label class="switch"><input type="checkbox" id="setDir"><i></i></label>
+          </div>
+          <div class="srow">
+            <div><b>Sender IP : port</b><small>Show which client sent each line (TCP server).</small></div>
+            <label class="switch"><input type="checkbox" id="setAddr"><i></i></label>
+          </div>
+          <div class="srow">
+            <div><b>New line on CR / LF</b><small>Start a new line after a carriage return or line feed. Off: everything streams on one line.</small></div>
+            <label class="switch"><input type="checkbox" id="setBreak"><i></i></label>
+          </div>
+          <div class="srow">
+            <div><b>Special characters</b><small>How control characters such as STX / ETX are shown. Also on the terminal's right-click menu.</small></div>
+            <select id="setSpecial" class="wide">
+              <option value="names">ASCII names  &lt;STX&gt;</option>
+              <option value="dots">Dots  .</option>
+              <option value="hex">Hexadecimal  &lt;02&gt;</option>
+              <option value="dec">Decimal  &lt;2&gt;</option>
+              <option value="text">Text mode (hidden)</option>
+            </select>
+          </div>
+          <h2>Web view</h2>
+          <div class="srow">
+            <div><b>Port</b><small>Local port for the live FedEx feed page (localhost only). Takes effect next launch if already running.</small></div>
+            <input id="setWebPort" class="port" maxlength="5" inputmode="numeric">
+          </div>
+          <h2>Portable data</h2>
+          <div class="srow">
+            <div><b>Settings file</b><small id="setPath"></small></div>
+            <button class="btn" id="setOpenFolder"><i class="ic">&#xE838;</i>Open folder</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- About -->
+      <section class="page" id="page-about">
+        <div class="about">
+          <img class="logo big" src="icon.svg" alt="">
+          <h1>Term Pro</h1>
+          <div class="ver" id="aboutVer">Version 1.0.0</div>
+          <p>A lightweight, portable TCP &amp; serial terminal with a live parser for SICK DWS strings and FedEx ADC SE telegrams.</p>
+          <ul>
+            <li>TCP server &mdash; listen on any port, many clients, broadcast send</li>
+            <li>TCP client &mdash; connect to any host, live RX / TX, ping</li>
+            <li>Serial &mdash; COM port, baud, data bits, parity, stop bits, handshake</li>
+            <li>Parser &mdash; Dims &amp; Weight, Dims Only, Volume MID and FedEx ADC 3.3.1, CSV export, SIM XML, live web view</li>
+          </ul>
+          <p class="muted">Built in Rust. One exe, nothing to install. Settings travel with the app.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- details pane -->
+    <aside class="pane" id="pane">
+      <div class="pane-h"><i class="ic" id="paneIcon">&#xE968;</i><span id="paneTitle">TCP Server</span>
+        <button class="btn icon ghost" id="paneCopy" title="Copy details"><i class="ic">&#xE8C8;</i></button></div>
+      <div class="pane-b" id="paneBody"></div>
+    </aside>
+  </main>
+
+  <!-- ================= status bar ================= -->
+  <footer class="statusbar">
+    <span class="chip" id="sbVer">v1.0.0</span>
+    <span>Sent <b id="sbSent">0 B</b></span>
+    <span>Received <b id="sbRecv">0 B</b></span>
+    <span>Clients <b id="sbClients">0</b></span>
+    <span id="sbLog">Log <b>off</b></span>
+    <span class="grow"></span>
+    <span class="chip" id="sbWeb">Web view off</span>
+    <span class="chip"><i class="ic">&#xE8B7;</i>Portable</span>
+  </footer>
+</div>
+
+<!-- column settings -->
+<dialog id="colsDlg">
+  <h3>Columns</h3>
+  <p>Choose which columns to show and their order. Data is kept.</p>
+  <div id="colsList"></div>
+  <div class="dlg-foot"><button class="btn primary" id="colsDone">Done</button></div>
+</dialog>
+
+<div id="toasts"></div>
+<script src="term.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+﻿# build output
+/target
+/gen
+/dist
+
+# portable settings and WebView2 caches created next to the exe
+TermPro.settings.json
+TermPro.Diagnostics.settings.json
+TermPro.data/
+TermPro.Diagnostics.data/
+*.log
+
+# editor / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

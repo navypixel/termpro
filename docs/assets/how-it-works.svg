@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif">
+  <title>How Term Pro fits in: devices connect over TCP or serial, Term Pro shows, parses and exports the data, and Term Pro Diagnostics generates test traffic</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#211d27"/><stop offset="1" stop-color="#141217"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2=".35" y2="1">
+      <stop offset="0" stop-color="#b8f0ff"/><stop offset=".45" stop-color="#4cc2ff"/><stop offset="1" stop-color="#7b61ff"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2=".35" y2="1">
+      <stop offset="0" stop-color="#ffe3a6"/><stop offset=".45" stop-color="#ff9b3d"/><stop offset="1" stop-color="#f2542d"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2=".35" y2="1">
+      <stop offset="0" stop-color="#d4ffe6"/><stop offset=".45" stop-color="#3ccf91"/><stop offset="1" stop-color="#0f9b77"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="600" cy="230" r="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4cc2ff" stop-opacity=".16"/><stop offset="1" stop-color="#4cc2ff" stop-opacity="0"/>
+    </radialGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10z" fill="#8e86a0"/>
+    </marker>
+    <path id="bolt" d="M13.5 2 4 13.5h6.2L9 22l10-12.2h-6.4z"/>
+  </defs>
+
+  <rect width="1200" height="520" rx="22" fill="url(#bg)"/>
+  <rect x=".5" y=".5" width="1199" height="519" rx="21.5" fill="none" stroke="#fff" stroke-opacity=".08"/>
+  <circle cx="600" cy="230" r="230" fill="url(#glow)"/>
+
+  <!-- section labels -->
+  <g font-size="13" font-weight="600" fill="#8e86a0" letter-spacing="1.5">
+    <text x="60" y="56">YOUR DEVICES</text>
+    <text x="600" y="56" text-anchor="middle">TERM PRO</text>
+    <text x="1140" y="56" text-anchor="end">OUTPUTS</text>
+  </g>
+
+  <!-- devices -->
+  <g font-size="15" fill="#ece8f4">
+    <rect x="60" y="80" width="240" height="64" rx="12" fill="#ffffff" fill-opacity=".05" stroke="#fff" stroke-opacity=".1"/>
+    <text x="80" y="108" font-weight="600">Dimensioner / DWS</text>
+    <text x="80" y="128" font-size="12.5" fill="#a49dbd">dims, weight, barcodes</text>
+    <rect x="60" y="160" width="240" height="64" rx="12" fill="#ffffff" fill-opacity=".05" stroke="#fff" stroke-opacity=".1"/>
+    <text x="80" y="188" font-weight="600">Scanner / sorter PLC</text>
+    <text x="80" y="208" font-size="12.5" fill="#a49dbd">FedEx ADC SE telegrams</text>
+    <rect x="60" y="240" width="240" height="64" rx="12" fill="#ffffff" fill-opacity=".05" stroke="#fff" stroke-opacity=".1"/>
+    <text x="80" y="268" font-weight="600">Any TCP or COM device</text>
+    <text x="80" y="288" font-size="12.5" fill="#a49dbd">raw text and control bytes</text>
+  </g>
+
+  <!-- links in -->
+  <g stroke="#8e86a0" stroke-width="2" fill="none" marker-end="url(#arr)">
+    <path d="M300 112 C 360 112, 360 200, 418 200"/>
+    <path d="M300 192 L 418 200"/>
+    <path d="M300 272 C 360 272, 360 200, 418 200"/>
+  </g>
+  <g font-size="12" fill="#a49dbd" text-anchor="middle">
+    <rect x="318" y="316" width="104" height="58" rx="8" fill="#000" fill-opacity=".25"/>
+    <text x="370" y="336">TCP server</text>
+    <text x="370" y="351">TCP client</text>
+    <text x="370" y="366">Serial COM</text>
+  </g>
+
+  <!-- term pro core -->
+  <rect x="420" y="80" width="360" height="300" rx="20" fill="#1b1820" stroke="url(#blue)" stroke-opacity=".7" stroke-width="2"/>
+  <rect x="444" y="104" width="44" height="44" rx="11" fill="#241f2c" stroke="#fff" stroke-opacity=".12"/>
+  <use href="#bolt" transform="translate(447 107) scale(1.6)" fill="url(#blue)"/>
+  <text x="502" y="124" font-size="20" font-weight="700" fill="#f4f1fa">Term Pro</text>
+  <text x="502" y="143" font-size="12.5" fill="#a49dbd">portable · one 8 MB exe</text>
+  <g font-size="13.5" fill="#ece8f4">
+    <rect x="444" y="166" width="312" height="44" rx="10" fill="#ffffff" fill-opacity=".05"/>
+    <circle cx="464" cy="188" r="5" fill="#4cc2ff"/>
+    <text x="478" y="186" font-weight="600">Terminal</text>
+    <text x="478" y="202" font-size="11.5" fill="#a49dbd">streams like a serial monitor · hex, names, dots</text>
+    <rect x="444" y="218" width="312" height="44" rx="10" fill="#ffffff" fill-opacity=".05"/>
+    <circle cx="464" cy="240" r="5" fill="#ff6b9a"/>
+    <text x="478" y="238" font-weight="600">Parser</text>
+    <text x="478" y="254" font-size="11.5" fill="#a49dbd">Dims &amp; Weight · Volume MID · FedEx ADC 3.3.1</text>
+    <rect x="444" y="270" width="312" height="44" rx="10" fill="#ffffff" fill-opacity=".05"/>
+    <circle cx="464" cy="292" r="5" fill="#3ccf91"/>
+    <text x="478" y="290" font-weight="600">Live stats</text>
+    <text x="478" y="306" font-size="11.5" fill="#a49dbd">throughput graphs · read rate · clients</text>
+    <rect x="444" y="322" width="312" height="40" rx="10" fill="#ffffff" fill-opacity=".05"/>
+    <circle cx="464" cy="342" r="5" fill="#f0a830"/>
+    <text x="478" y="347" font-weight="600">Send boxes <tspan font-weight="400" font-size="11.5" fill="#a49dbd">&lt;STX&gt; &lt;CR&gt; &lt;0x1B&gt; tokens</tspan></text>
+  </g>
+
+  <!-- links out -->
+  <g stroke="#8e86a0" stroke-width="2" fill="none" marker-end="url(#arr)">
+    <path d="M780 200 C 840 200, 840 112, 898 112"/>
+    <path d="M780 200 L 898 192"/>
+    <path d="M780 200 C 840 200, 840 272, 898 272"/>
+    <path d="M780 200 C 850 200, 850 352, 898 352"/>
+  </g>
+
+  <!-- outputs -->
+  <g font-size="15" fill="#ece8f4">
+    <rect x="900" y="80" width="240" height="64" rx="12" fill="#ffffff" fill-opacity=".05" stroke="#fff" stroke-opacity=".1"/>
+    <rect x="918" y="98" width="28" height="28" rx="7" fill="#1d2622"/>
+    <use href="#bolt" transform="translate(920 100) scale(1.0)" fill="url(#green)"/>
+    <text x="958" y="108" font-weight="600">Live web view</text>
+    <text x="958" y="128" font-size="12.5" fill="#a49dbd">any browser on the network</text>
+    <rect x="900" y="160" width="240" height="64" rx="12" fill="#ffffff" fill-opacity=".05" stroke="#fff" stroke-opacity=".1"/>
+    <text x="920" y="188" font-weight="600">CSV export</text>
+    <text x="920" y="208" font-size="12.5" fill="#a49dbd">Excel-safe, your column order</text>
+    <rect x="900" y="240" width="240" height="64" rx="12" fill="#ffffff" fill-opacity=".05" stroke="#fff" stroke-opacity=".1"/>
+    <text x="920" y="268" font-weight="600">SIM XML</text>
+    <text x="920" y="288" font-size="12.5" fill="#a49dbd">for SICK SIM configuration</text>
+    <rect x="900" y="320" width="240" height="64" rx="12" fill="#ffffff" fill-opacity=".05" stroke="#fff" stroke-opacity=".1"/>
+    <text x="920" y="348" font-weight="600">Session log</text>
+    <text x="920" y="368" font-size="12.5" fill="#a49dbd">every byte, with timestamps</text>
+  </g>
+
+  <!-- diagnostics -->
+  <rect x="420" y="418" width="360" height="72" rx="16" fill="#1f1a1c" stroke="url(#orange)" stroke-opacity=".75" stroke-width="2"/>
+  <rect x="440" y="432" width="44" height="44" rx="11" fill="#2a2124" stroke="#fff" stroke-opacity=".12"/>
+  <use href="#bolt" transform="translate(442 434) scale(1.45)" fill="url(#orange)"/>
+  <g transform="translate(474 466)">
+    <circle r="11" fill="#1f1a1c"/>
+    <circle r="7.5" fill="none" stroke="#ffd29c" stroke-width="3.4" stroke-dasharray="2.95 2.95"/>
+    <circle r="6" fill="#ffd29c"/><circle r="2.3" fill="#1f1a1c"/>
+  </g>
+  <text x="500" y="450" font-size="17" font-weight="700" fill="#f4f1fa">Term Pro Diagnostics</text>
+  <text x="500" y="471" font-size="12.5" fill="#a49dbd">random test telegrams on a timer · 10 ms to 24 h</text>
+  <path d="M600 418 L 600 384" stroke="#ff9b3d" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <text x="612" y="404" font-size="12" fill="#ffb35c">test traffic</text>
+</svg>
