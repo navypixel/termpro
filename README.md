@@ -30,9 +30,9 @@ One 8 MB exe for Windows. No installer, no runtime, nothing left behind.
 
 | App | What it does | Download |
 | --- | --- | --- |
-| <img src="docs/assets/logo.png" width="20" align="center"> **Term Pro** | TCP server, TCP client, serial terminal and parser | [`TermPro.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro.exe) (8.1 MB) |
-| <img src="docs/assets/logo-diagnostics.png" width="20" align="center"> **Term Pro Diagnostics** | Sends random test telegrams on a timer | [`TermPro-Diagnostics.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro-Diagnostics.exe) (6.8 MB) |
-| <img src="docs/assets/logo.png" width="20" align="center"> **Installer** | Both apps, with Start menu and desktop shortcuts | [`TermPro-Setup.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro-Setup.exe) (21.4 MB) |
+| <img src="docs/assets/logo.png" width="20" align="center"> **Term Pro** | TCP server, TCP client, serial terminal and parser | [`TermPro.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro.exe) (8.2 MB) |
+| <img src="docs/assets/logo-diagnostics.png" width="20" align="center"> **Term Pro Diagnostics** | Sends random test telegrams on a timer | [`TermPro-Diagnostics.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro-Diagnostics.exe) (6.9 MB) |
+| <img src="docs/assets/logo.png" width="20" align="center"> **Installer** | Both apps, with Start menu and desktop shortcuts | [`TermPro-Setup.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro-Setup.exe) (21.5 MB) |
 
 1. **Download** the exe and put it anywhere: desktop, USB stick or a network share. Or run `TermPro-Setup.exe` to install both apps.
 2. **Run it.** Start a TCP server, connect to a device as a client, or open a COM port.
@@ -40,7 +40,8 @@ One 8 MB exe for Windows. No installer, no runtime, nothing left behind.
 
 > **Needs:** Windows 10 or 11 (x64) with the Microsoft Edge WebView2 Runtime, which is built in to Windows 11 and up-to-date Windows 10.<br>
 > **Portable:** settings live in `TermPro.settings.json` next to the exe. Delete it to reset. The portable exes write nothing to the registry.<br>
-> **Installer:** installs for your Windows account only (no admin rights), by default to `%LOCALAPPDATA%\Programs\Term Pro`. Remove it from Settings > Apps > Installed apps.
+> **Installer:** installs for your Windows account only (no admin rights), by default to `%LOCALAPPDATA%\Programs\Term Pro`. Remove it from Settings > Apps > Installed apps.<br>
+> **Updates:** both apps look for a newer version at start-up and show a notice. They send nothing about you, download nothing by themselves, and the check can be turned off in Settings.
 
 ## How it fits in
 
@@ -146,6 +147,14 @@ Then run `build.bat`. It runs the tests, builds both apps and writes them to `di
 .\build.bat
 ```
 
+To prepare a new version, set the number and the notes shown in the update popup, then build:
+
+```powershell
+.\tools\set-version.ps1 1.0.1 "What changed" "What else changed"
+```
+
+Publish the new files first, then upload `docs/latest.json` to the releases page. Running copies read that file, so that is when they start offering the update.
+
 `build.bat` also gives `TermPro-Diagnostics.exe` its own orange icon. Tauri links one icon into every exe in a project, so `tools\set-exe-icon.ps1` swaps it after the build.
 
 | Path | What it is |
@@ -156,22 +165,12 @@ Then run `build.bat`. It runs the tests, builds both apps and writes them to `di
 | `src/simxml.rs` | SIM XML export |
 | `src/webview.rs` | Built-in web view server (HTTP + live events) |
 | `src/ctl.rs` | Control-character tokens, shared by both apps |
+| `src/update.rs` | Update check, shared by both apps |
+| `src/install.rs`, `src/setup/` | The installer and the uninstaller |
 | `src/diag/` | Term Pro Diagnostics: engine and message generator |
 | `ui/` | The interface (HTML / CSS / JS); `ui/term.js` is the shared terminal |
 | `icons/` | App icons and their SVG sources |
 | `docs/` | This project's website (GitHub Pages) |
-
-</details>
-
-<details>
-<summary><b>Coming from Term Pro 3.5 (C#)?</b></summary>
-
-Version 1.0 is a full rewrite in Rust with a new Fluent-style interface. Your workflows carry over:
-
-- The eleven colour themes became eight Fluent themes (Dark Purple, Dark Orange, Dark Red, Dark Blue, Dark Green, Dark Teal, Graphite, Light) with eight accent colours.
-- Mark / Space parity and 1.5 stop bits are not offered (not supported by the Rust serial library).
-- Fixed along the way: crashes on short FedEx telegrams, an STX without an ETX swallowing later data, a bad settings file stopping start-up, CSV formula injection, unescaped values in the web view and parser columns drifting after reordering.
-- SIM XML output is unchanged.
 
 </details>
 

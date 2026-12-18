@@ -1,5 +1,5 @@
-//! SICK SIM output-format expression generator. Byte-for-byte port of the
-//! C# v3.4 generator (verified against a real exported "VOLUME MID" format).
+//! SICK SIM output-format expression generator
+//! (verified against a real exported "VOLUME MID" format).
 
 fn num_const(v: &str) -> String {
     format!("<num_const value=\"{v}\"/>")

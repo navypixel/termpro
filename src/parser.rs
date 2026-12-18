@@ -1,8 +1,6 @@
 //! Parsers for SICK DWS strings and FedEx ADC "SE" telegrams.
-//! Direct port of the validated C# v3.5 logic, with these fixes:
-//!   * a negative barcode length field no longer crashes the app
-//!   * offsets are counted in characters, so non-ASCII bytes cannot
-//!     shift the fixed-position fields
+//! A negative barcode length field is handled, and offsets are counted in
+//! characters, so non-ASCII bytes cannot shift the fixed-position fields.
 
 use regex::{Captures, Regex};
 use std::collections::HashMap;

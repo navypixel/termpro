@@ -393,6 +393,12 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; font-siz
 .statusbar b { color: var(--fg); font-weight: 400; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid var(--line-hi); border-radius: 4px; }
 .chip .ic { font-size: 11px; }
+button.chip { font: inherit; color: inherit; background: none; }
+button.chip:hover { background: var(--hover); color: var(--fg); }
+button.chip.upd { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+#updDlg ul { margin: 0 0 14px; padding-left: 18px; color: var(--muted); font-size: 12.5px; line-height: 1.6; max-height: 190px; overflow: auto; }
+#updDlg ul:empty { display: none; }
+#updDlg .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; }
 #sbLog.on b { color: var(--bad); }
 
 /* ---------------------------------------------------------------- dialog + toasts */

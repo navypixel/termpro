@@ -10,6 +10,7 @@ mod parser;
 mod settings;
 mod simxml;
 mod startup;
+mod update;
 mod webview;
 
 use std::os::windows::process::CommandExt;
@@ -223,6 +224,11 @@ async fn open_data_folder() -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn check_update() -> Result<Option<update::Release>, String> {
+    tauri::async_runtime::spawn_blocking(update::check).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn open_link(which: String) -> Result<(), String> {
     appearance::open_link(&which)
 }
@@ -287,6 +293,7 @@ fn main() {
             webview_open,
             open_data_folder,
             open_link,
+            check_update,
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Term Pro");

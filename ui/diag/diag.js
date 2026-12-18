@@ -24,7 +24,7 @@ const DEF_CFG = {
 const DEF = {
   link: 'tcp', host: '127.0.0.1', port: '8080',
   serial_port: '', baud: '9600', data_bits: '8', parity: 'None', stop_bits: '1', handshake: 'OFF',
-  theme: 'orange', accent: 'orange',
+  theme: 'orange', accent: 'orange', check_updates: true, update_seen: '',
   timestamps: true, show_dir: true, show_addr: false, special_chars: 'names', break_lines: true, tx_own_line: true,
 };
 const NUM_FIELDS = ['len_min', 'len_max', 'wid_min', 'wid_max', 'hgt_min', 'hgt_max', 'wt_min', 'wt_max',
@@ -361,6 +361,7 @@ async function init() {
   refreshPreview();
   await poll();
   setInterval(poll, 250);
+  UpdateKit.init(S, VERSION, save, toast);
 }
 
 init()

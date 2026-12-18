@@ -8,6 +8,8 @@ mod appearance;
 mod install;
 #[path = "../startup.rs"]
 mod startup;
+#[path = "../update.rs"]
+mod update;
 #[path = "../ctl.rs"]
 #[allow(dead_code)]
 mod ctl;
@@ -511,6 +513,11 @@ async fn save_settings(settings: serde_json::Value) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn check_update() -> Result<Option<update::Release>, String> {
+    tauri::async_runtime::spawn_blocking(update::check).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn open_link(which: String) -> Result<(), String> {
     appearance::open_link(&which)
 }
@@ -622,6 +629,7 @@ fn main() {
             save_settings,
             list_ports,
             open_link,
+            check_update,
             tcp_connect,
             serial_open,
             disconnect,

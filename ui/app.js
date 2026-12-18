@@ -584,6 +584,7 @@ async function init() {
   selectPage('server');
   await poll();
   setInterval(poll, 500);
+  UpdateKit.init(S, VERSION, saveSettings, toast);
 }
 
 init()

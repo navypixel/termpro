@@ -41,6 +41,10 @@ pub struct Settings {
     pub parser_mode: String,
     pub webview_port: u16,
     pub details_pane: bool,
+    /// look for a newer version at start-up
+    pub check_updates: bool,
+    /// newest version the update popup has already been shown for
+    pub update_seen: String,
     pub col_order: HashMap<String, Vec<String>>,
     pub col_hidden: HashMap<String, Vec<String>>,
 }
@@ -71,6 +75,8 @@ impl Default for Settings {
             parser_mode: "Dims & Weight".into(),
             webview_port: 8745,
             details_pane: true,
+            check_updates: true,
+            update_seen: String::new(),
             col_order: HashMap::new(),
             col_hidden: HashMap::new(),
         }

@@ -6,7 +6,7 @@ use std::os::windows::process::CommandExt;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-/// "dark" is Dark Purple (the original theme, kept as "dark" so old settings files still match).
+/// "dark" is Dark Purple, the default.
 pub const THEMES: [&str; 8] = ["dark", "orange", "red", "blue", "green", "teal", "graphite", "light"];
 #[allow(dead_code)] // only Term Pro checks its saved accent in Rust
 pub const ACCENTS: [&str; 8] = ["blue", "purple", "green", "teal", "amber", "orange", "red", "pink"];

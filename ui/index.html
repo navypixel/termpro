@@ -208,6 +208,11 @@
             <div><b>Port</b><small>Local port for the live FedEx feed page (localhost only). Takes effect next launch if already running.</small></div>
             <input id="setWebPort" class="port" maxlength="5" inputmode="numeric">
           </div>
+          <h2>Updates</h2>
+          <div class="srow">
+            <div><b>Check for updates</b><small>Looks for a newer version at start-up. Nothing is downloaded until you choose to.</small></div>
+            <div class="inline"><button class="btn" id="updNow">Check now</button><label class="switch"><input type="checkbox" id="setUpd"><i></i></label></div>
+          </div>
           <h2>Portable data</h2>
           <div class="srow">
             <div><b>Settings file</b><small id="setPath"></small></div>
@@ -249,7 +254,7 @@
 
   <!-- ================= status bar ================= -->
   <footer class="statusbar">
-    <span class="chip" id="sbVer">v1.0.0</span>
+    <button class="chip" id="sbVer" title="Check for updates">v1.0.0</button>
     <span>Sent <b id="sbSent">0 B</b></span>
     <span>Received <b id="sbRecv">0 B</b></span>
     <span>Clients <b id="sbClients">0</b></span>
@@ -270,6 +275,7 @@
 
 <div id="toasts"></div>
 <script src="themes.js"></script>
+<script src="update.js"></script>
 <script src="term.js"></script>
 <script src="app.js"></script>
 </body>
