@@ -28,5 +28,5 @@ $json = [ordered]@{ version = $Version; notes = @($Notes) } | ConvertTo-Json
 [IO.File]::WriteAllText((Join-Path $root 'docs\latest.json'), $json + "`n", $utf8)
 '  docs\latest.json'
 ''
-'Next: add the version to CHANGELOG.md, run build.bat, publish the release,'
-'then upload docs\latest.json to the releases page.'
+'Next: add the version to CHANGELOG.md, run build.bat, upload the three exes'
+'from dist to the releases page, then upload docs\latest.json last.'

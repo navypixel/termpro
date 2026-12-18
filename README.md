@@ -153,7 +153,7 @@ To prepare a new version, set the number and the notes shown in the update popup
 .\tools\set-version.ps1 1.0.1 "What changed" "What else changed"
 ```
 
-Publish the new files first, then upload `docs/latest.json` to the releases page. Running copies read that file, so that is when they start offering the update.
+Upload the three exes and the contents of `docs/` to the releases page, with `latest.json` last. Running copies read that file, so that is when they start offering the update.
 
 `build.bat` also gives `TermPro-Diagnostics.exe` its own orange icon. Tauri links one icon into every exe in a project, so `tools\set-exe-icon.ps1` swaps it after the build.
 
