@@ -219,6 +219,11 @@ foreach ($n in '{MAIN_LNK}','{DIAG_LNK}') {{
   if ((Test-Path -LiteralPath $l) -and ($wsh.CreateShortcut($l).TargetPath -like "$dir\*")) {{ Remove-Item -LiteralPath $l -Force }}
 }}
 Remove-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TermPro' -Recurse -Force
+# Tell Explorer, or the removed icons stay on the desktop until it is refreshed
+Add-Type -Namespace TP -Name Shell -MemberDefinition '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern void SHChangeNotify(int e, uint f, string a, IntPtr b);'
+foreach ($n in '{MAIN_LNK}','{DIAG_LNK}') {{ [TP.Shell]::SHChangeNotify(4, 5, (Join-Path ([Environment]::GetFolderPath('Desktop')) $n), [IntPtr]::Zero) }}
+foreach ($f in [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')) {{ [TP.Shell]::SHChangeNotify(0x1000, 5, $f, [IntPtr]::Zero) }}
+[TP.Shell]::SHChangeNotify(0x08000000, 0, $null, [IntPtr]::Zero)
 "#
     );
     let spawned = powershell(
