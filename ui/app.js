@@ -24,14 +24,6 @@ const MODES = {
       ['bc1', 'Barcode 1'], ['bc2', 'Barcode 2'], ['bc3', 'Barcode 3']] },
 };
 const NUMERIC = ['length', 'width', 'height', 'weight'];
-const ACCENTS = {
-  blue:   { dark: '#60cdff', light: '#005fb8' },
-  purple: { dark: '#b4a0ff', light: '#6b4fd8' },
-  green:  { dark: '#6ccb5f', light: '#0f7b0f' },
-  amber:  { dark: '#f7c55a', light: '#9d5d00' },
-  pink:   { dark: '#ff8ac4', light: '#bf0077' },
-  orange: { dark: '#ff9b62', light: '#c74b00' },
-};
 const CARD_COLORS = { server: '#4cc2ff', client: '#b4a0ff', serial: '#f0a830', thru: '#3ccf91', parser: '#ff6b9a' };
 const MAX_ROWS = 2000, HIST = 90;
 
@@ -44,6 +36,7 @@ const terms = {};
 let records = [];
 let selectedId = null;
 let settingsPath = '';
+let INSTALLED = false;
 
 /* ------------------------------------------------------------------ helpers */
 function fmtBytes(n) {
@@ -77,16 +70,13 @@ function parsePort(v) { const p = Number(String(v).trim()); return Number.isInte
 
 /* ------------------------------------------------------------------ appearance */
 function applyAppearance(mica) {
-  document.body.dataset.theme = S.theme;
+  ThemeKit.apply(S.theme, S.accent);
   document.body.classList.toggle('solid', !mica);
-  const a = ACCENTS[S.accent] || ACCENTS.blue;
-  document.documentElement.style.setProperty('--accent', a[S.theme] || a.dark);
   document.documentElement.style.setProperty('--ts', S.ts_color);
   document.documentElement.style.setProperty('--mono', `"${S.font_family}", "Cascadia Mono", Consolas, monospace`);
   document.documentElement.style.setProperty('--mono-size', S.font_size + 'px');
   TermKit.applyClasses();
-  $$('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
-  $$('#accentSw button').forEach(b => b.classList.toggle('on', b.dataset.v === S.accent));
+
   $('.main').classList.toggle('no-pane', !S.details_pane);
   $('#tbPane').classList.toggle('on', !!S.details_pane);
 }
@@ -131,7 +121,7 @@ function buildSendbox(which) {
     inp.placeholder = 'Type a message…  (<STX> <ETX> <CR> <LF> send control characters)';
     inp.spellcheck = false;
     const btn = document.createElement('button');
-    btn.className = 'btn primary';
+    btn.className = 'btn primary s' + (i + 1);
     btn.innerHTML = `<i class="ic"></i>Send ${i + 1}`;
     const send = () => call(which + '_send', { text: inp.value }).catch(() => {});
     btn.onclick = send;
@@ -327,7 +317,9 @@ function renderPane() {
   } else {
     $('#paneTitle').textContent = 'Term Pro';
     html += item('', 'Version', VERSION, 'Rust · Tauri · WebView2');
-    html += item('', 'Portable', 'Runs from any folder or USB stick', 'Nothing is installed');
+    html += INSTALLED
+      ? item('', 'Installed', 'Installed with Setup', 'Uninstall from Settings > Apps > Installed apps')
+      : item('', 'Portable', 'Runs from any folder or USB stick', 'Nothing is installed');
     txt = 'Term Pro v' + VERSION;
   }
   const body = $('#paneBody');
@@ -517,19 +509,16 @@ function wire() {
   $('#colsDone').onclick = () => $('#colsDlg').close();
 
   // settings
-  $$('#themeSeg button').forEach(b => b.onclick = async () => {
-    S.theme = b.dataset.v;
-    const mica = await call('set_theme', { theme: S.theme }).catch(() => false);
-    applyAppearance(mica); renderStats();
-  });
-  const sw = $('#accentSw');
-  Object.keys(ACCENTS).forEach(k => {
-    const b = document.createElement('button');
-    b.dataset.v = k; b.title = k[0].toUpperCase() + k.slice(1);
-    b.style.background = ACCENTS[k].dark;
-    b.onclick = () => { S.accent = k; applyAppearance(!document.body.classList.contains('solid')); saveSettings(); };
-    sw.appendChild(b);
-  });
+  ThemeKit.build($('#themeGrid'), $('#accentSw'),
+    async (id, accent) => {
+      S.theme = id;
+      if (accent) S.accent = accent; // each dark theme brings its matching accent; change it after if you like
+      saveSettings();
+      const mica = await call('set_theme', { theme: S.theme }).catch(() => false);
+      applyAppearance(mica); renderStats();
+    },
+    k => { S.accent = k; applyAppearance(!document.body.classList.contains('solid')); saveSettings(); renderStats(); });
+  $$('[data-url]').forEach(a => a.onclick = e => { e.preventDefault(); call('open_link', { which: a.dataset.url }).catch(() => {}); });
   const bindChk = (id, key) => { $(id).checked = !!S[key]; $(id).onchange = () => { S[key] = $(id).checked; applyAppearance(!document.body.classList.contains('solid')); saveSettings(); }; };
   bindChk('#setTs', 'timestamps'); bindChk('#setDir', 'show_dir'); bindChk('#setAddr', 'show_addr');
   $('#setBreak').checked = !!S.break_lines;
@@ -566,7 +555,8 @@ function wire() {
 /* ------------------------------------------------------------------ start */
 async function init() {
   const d = await invoke('get_init');
-  VERSION = d.version; S = d.settings; settingsPath = d.settings_path;
+  VERSION = d.version; S = d.settings; settingsPath = d.settings_path; INSTALLED = !!d.installed;
+  if (INSTALLED) $('#sbMode').innerHTML = '<i class="ic">&#xE7B8;</i>Installed';
   setText('sbVer', 'v' + VERSION); setText('aboutVer', 'Version ' + VERSION);
   TermKit.init(S, onTermMenu);
   ['server', 'client', 'serial'].forEach(w => { setupTerm(w); buildSendbox(w); });

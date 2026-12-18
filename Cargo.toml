@@ -15,6 +15,13 @@ path = "src/main.rs"
 name = "termpro-diag"
 path = "src/diag/main.rs"
 
+# Term Pro Setup: the installer. Embeds dist\TermPro.exe and dist\TermPro-Diagnostics.exe,
+# so it is built last, on its own: cargo build --release --bin termpro-setup --features setup
+[[bin]]
+name = "termpro-setup"
+path = "src/setup/main.rs"
+required-features = ["setup"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -31,6 +38,7 @@ rfd = { version = "0.15", default-features = false }
 # Embeds the UI into the exe (no dev server). Always on: this is a portable app.
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
+setup = []
 
 [profile.release]
 opt-level = "s"

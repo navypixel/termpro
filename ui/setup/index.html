@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Term Pro Setup</title>
+<style>
+  :root {
+    --bg: #1b1c22; --fg: rgba(255, 255, 255, .94); --muted: rgba(255, 255, 255, .62); --faint: rgba(255, 255, 255, .42);
+    --accent: #60cdff; --accent-hi: #7fd8ff; --on-accent: #0b1a24; --field: rgba(255, 255, 255, .06); --line: rgba(255, 255, 255, .12);
+    --bad: #ff99a4; --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; --icons: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg);
+    font: 13px/1.4 var(--font); -webkit-user-select: none; user-select: none; cursor: default; }
+  button, input { font: inherit; color: inherit; }
+  .ic { font-family: var(--icons); font-style: normal; }
+
+  .titlebar { height: 34px; display: flex; align-items: center; padding-left: 12px; gap: 9px; font-size: 12px; }
+  .titlebar img { width: 16px; height: 16px; }
+  .titlebar .fill { flex: 1; align-self: stretch; }
+  .titlebar button { width: 46px; height: 34px; border: 0; background: transparent; font-size: 10px; }
+  .titlebar button:hover { background: rgba(255, 255, 255, .07); }
+  .titlebar button.off { color: var(--faint); pointer-events: none; }
+  .titlebar button.close:hover { background: #c42b1c; color: #fff; }
+
+  .page { display: none; height: calc(100% - 34px); flex-direction: column; align-items: center; padding: 14px 40px 0; text-align: center; }
+  .page.on { display: flex; }
+  .logo { width: 72px; height: 72px; margin: 6px 0 12px; }
+  h1 { font-size: 28px; font-weight: 600; margin: 0 0 6px; letter-spacing: -.2px; }
+  h2 { font-size: 22px; font-weight: 600; margin: 4px 0 6px; }
+  .sub { color: var(--muted); font-size: 13.5px; margin: 0; }
+  .note { color: var(--faint); font-size: 12.5px; margin: 18px 0 0; }
+  .grow { flex: 1; }
+  .big { min-width: 176px; height: 42px; padding: 0 22px; border: 0; border-radius: 6px; margin-top: 22px;
+    background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 600; }
+  .big:hover { background: var(--accent-hi); }
+  .big:disabled { opacity: .5; pointer-events: none; }
+  .link { border: 0; background: none; color: var(--accent); padding: 6px 10px; margin-top: 8px; }
+  .link:hover { text-decoration: underline; }
+  .foot { align-self: stretch; text-align: left; color: var(--faint); font-size: 12px; padding: 0 0 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .path { display: flex; gap: 8px; align-self: stretch; margin-top: 20px; }
+  .path input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-bottom-color: rgba(255, 255, 255, .3);
+    border-radius: 5px; background: var(--field); outline: 0; -webkit-user-select: text; user-select: text; }
+  .path input:focus { border-bottom: 2px solid var(--accent); }
+  .btn { height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 5px; background: var(--field); }
+  .btn:hover { background: rgba(255, 255, 255, .1); }
+  .check { display: flex; align-items: center; gap: 9px; color: var(--muted); margin-top: 14px; }
+  .check.left { align-self: flex-start; }
+  .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+  .err { color: var(--bad); font-size: 12.5px; min-height: 18px; margin-top: 10px; align-self: stretch; text-align: left; -webkit-user-select: text; user-select: text; }
+
+  .spin { width: 34px; height: 34px; border: 3px solid rgba(255, 255, 255, .12); border-top-color: var(--accent); border-radius: 50%;
+    animation: r .8s linear infinite; margin: 34px 0 18px; }
+  @keyframes r { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+  <header class="titlebar" data-tauri-drag-region>
+    <img src="../icon-small.svg" alt="">
+    <span data-tauri-drag-region>Term Pro Setup</span>
+    <div class="fill" data-tauri-drag-region></div>
+    <button id="wMin" title="Minimise"><i class="ic">&#xE921;</i></button>
+    <button class="off" tabindex="-1"><i class="ic">&#xE922;</i></button>
+    <button id="wClose" class="close" title="Close"><i class="ic">&#xE8BB;</i></button>
+  </header>
+
+  <!-- 1. welcome -->
+  <section class="page on" id="pWelcome">
+    <img class="logo" src="../icon.svg" alt="">
+    <h1>Term Pro</h1>
+    <p class="sub">A portable TCP &amp; serial terminal with a live SICK / FedEx parser</p>
+    <p class="note" id="wNote">Version 1.0.0 &middot; includes Term Pro and Term Pro &ndash; Diagnostics</p>
+    <button class="big" id="bInstall">Install</button>
+    <div class="grow"></div>
+    <div class="foot" id="wFoot">Install location:</div>
+  </section>
+
+  <!-- 2. location -->
+  <section class="page" id="pWhere">
+    <h2>Choose an install location</h2>
+    <p class="sub">Term Pro is installed for your Windows account only, so no admin rights are needed.</p>
+    <div class="path">
+      <input id="dir" spellcheck="false">
+      <button class="btn" id="bBrowse">Browse&hellip;</button>
+    </div>
+    <label class="check left"><input type="checkbox" id="withDiag" checked>Also install Term Pro &ndash; Diagnostics (test message generator)</label>
+    <div class="err" id="err"></div>
+    <div class="grow"></div>
+    <button class="big" id="bGo" style="margin-top:0">Install</button>
+    <button class="link" id="bBack">Back</button>
+    <div style="height:12px"></div>
+  </section>
+
+  <!-- 3. working -->
+  <section class="page" id="pBusy">
+    <div class="spin"></div>
+    <h2>Installing&hellip;</h2>
+    <p class="sub" id="busyDir"></p>
+  </section>
+
+  <!-- 4. done -->
+  <section class="page" id="pDone">
+    <img class="logo" src="../icon.svg" alt="">
+    <h2>Term Pro is installed</h2>
+    <p class="sub">Term Pro is installed on this PC. Open it any time from the Start menu.</p>
+    <label class="check"><input type="checkbox" id="desk" checked>Create a desktop shortcut</label>
+    <button class="big" id="bLaunch">Launch Term Pro</button>
+    <button class="link" id="bClose">Close</button>
+    <div class="err" id="err2" style="text-align:center"></div>
+  </section>
+
+<script>
+'use strict';
+const T = window.__TAURI__, invoke = T.core.invoke, win = T.window.getCurrentWindow();
+const $ = s => document.querySelector(s);
+const show = id => document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === id));
+let installed = false;
+
+$('#wMin').onclick = () => win.minimize();
+$('#wClose').onclick = () => installed ? finish(false) : win.close();
+document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
+document.addEventListener('keydown', e => { if (e.key === 'F5' || (e.ctrlKey && 'rfgp'.includes(e.key.toLowerCase()))) e.preventDefault(); });
+
+async function start() {
+  const i = await invoke('get_info');
+  $('#dir').value = i.dir;
+  $('#wFoot').textContent = 'Install location: ' + i.dir;
+  if (i.installed_version) {
+    $('#wNote').textContent = `Version ${i.installed_version} is installed. Reinstall to update or repair program files.`;
+    $('#bInstall').textContent = 'Reinstall';
+  } else {
+    $('#wNote').textContent = `Version ${i.version} · Term Pro and Term Pro – Diagnostics · ${i.size_mb.toFixed(0)} MB`;
+  }
+}
+
+$('#bInstall').onclick = () => { $('#err').textContent = ''; show('pWhere'); $('#dir').focus(); };
+$('#bBack').onclick = () => show('pWelcome');
+$('#bBrowse').onclick = async () => {
+  const p = await invoke('pick_folder', { current: $('#dir').value }).catch(e => { $('#err').textContent = String(e); });
+  if (p) $('#dir').value = p;
+};
+$('#dir').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bGo').click(); });
+$('#bGo').onclick = async () => {
+  const dir = $('#dir').value.trim();
+  if (!dir) { $('#err').textContent = 'Choose a folder to install to.'; return; }
+  $('#busyDir').textContent = dir; show('pBusy');
+  const started = Date.now();
+  try {
+    await invoke('install', { dir, withDiag: $('#withDiag').checked });
+    await new Promise(r => setTimeout(r, Math.max(0, 700 - (Date.now() - started)))); // let the spinner be seen
+    installed = true; show('pDone'); $('#bLaunch').focus();
+  } catch (e) {
+    $('#err').textContent = String(e); show('pWhere');
+  }
+};
+async function finish(launch) {
+  $('#err2').textContent = '';
+  try { await invoke('finish', { desktop: $('#desk').checked, launch }); }
+  catch (e) { $('#err2').textContent = String(e); }
+}
+$('#bLaunch').onclick = () => finish(true);
+$('#bClose').onclick = () => finish(false);
+
+start().catch(e => { $('#wNote').textContent = String(e); })
+  .finally(() => win.show().then(() => win.setFocus()).catch(() => {}));
+</script>
+</body>
+</html>

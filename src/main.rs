@@ -2,8 +2,10 @@
 // Rust + Tauri 2 (WebView2). One exe; settings live next to it.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod appearance;
 mod ctl;
 mod engine;
+mod install;
 mod parser;
 mod settings;
 mod simxml;
@@ -30,6 +32,8 @@ struct Init {
     ports: Vec<PortInfo>,
     records: Vec<Record>,
     settings_path: String,
+    /// true when this copy was installed by TermPro-Setup.exe
+    installed: bool,
 }
 
 #[tauri::command]
@@ -42,6 +46,7 @@ async fn get_init(st: St<'_>) -> Result<Init, String> {
         ports: engine::list_ports(),
         records: st.records(),
         settings_path: Settings::path().display().to_string(),
+        installed: install::is_this_copy(),
     })
 }
 
@@ -56,7 +61,9 @@ async fn save_settings(st: St<'_>, settings: Settings) -> Result<(), String> {
 #[tauri::command]
 async fn set_theme(st: St<'_>, theme: String) -> Result<bool, String> {
     let mut s = st.settings.lock().unwrap();
-    s.theme = if theme == "light" { "light".into() } else { "dark".into() };
+    if appearance::THEMES.contains(&theme.as_str()) {
+        s.theme = theme;
+    }
     s.save();
     Ok(false)
 }
@@ -214,8 +221,13 @@ async fn open_data_folder() -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-fn core_theme_light(app: &tauri::App) -> bool {
-    app.state::<Arc<Core>>().settings.lock().unwrap().theme == "light"
+#[tauri::command]
+async fn open_link(which: String) -> Result<(), String> {
+    appearance::open_link(&which)
+}
+
+fn core_theme(app: &tauri::App) -> String {
+    app.state::<Arc<Core>>().settings.lock().unwrap().theme.clone()
 }
 
 const RESTART_ARG: &str = "--watchdog-restart";
@@ -240,6 +252,11 @@ fn start_watchdog(handle: tauri::AppHandle, core: Arc<Core>) {
 }
 
 fn main() {
+    // Installed copies: Windows' Installed apps list runs "TermPro.exe --uninstall"
+    if std::env::args().any(|a| a == "--uninstall") {
+        install::uninstall();
+        return;
+    }
     if std::env::args().any(|a| a == RESTART_ARG) {
         // let the previous instance's WebView2 processes release the data folder
         std::thread::sleep(std::time::Duration::from_secs(2));
@@ -249,8 +266,7 @@ fn main() {
             let core = Arc::new(Core::new(app.handle().clone()));
             app.manage(core.clone());
             start_watchdog(app.handle().clone(), core);
-            let light = core_theme_light(app);
-            let bg = if light { tauri::window::Color(243, 243, 243, 255) } else { tauri::window::Color(27, 25, 32, 255) };
+            let bg = appearance::window_bg(&core_theme(app));
             let mut b = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Term Pro")
                 .inner_size(1280.0, 820.0)
@@ -291,6 +307,7 @@ fn main() {
             log_stop,
             webview_open,
             open_data_folder,
+            open_link,
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Term Pro");

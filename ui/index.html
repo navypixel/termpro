@@ -5,7 +5,7 @@
 <title>Term Pro</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-theme="dark">
+<body data-theme="dark" data-mode="dark">
 <div id="app">
 
   <!-- ================= title bar ================= -->
@@ -159,9 +159,9 @@
       <section class="page" id="page-settings">
         <div class="settings">
           <h2>Appearance</h2>
-          <div class="srow">
-            <div><b>Theme</b><small>Dark or light.</small></div>
-            <div class="segm" id="themeSeg"><button data-v="dark">Dark</button><button data-v="light">Light</button></div>
+          <div class="srow stack">
+            <div><b>Theme</b><small>Background colour of the window. Picking a theme also picks its matching accent.</small></div>
+            <div class="themes" id="themeGrid"></div>
           </div>
           <div class="srow">
             <div><b>Accent colour</b><small>Used for tabs, buttons and highlights.</small></div>
@@ -230,6 +230,11 @@
             <li>Parser &mdash; Dims &amp; Weight, Dims Only, Volume MID and FedEx ADC 3.3.1, CSV export, SIM XML, live web view</li>
           </ul>
           <p class="muted">Built in Rust. One exe, nothing to install. Settings travel with the app.</p>
+          <div class="links">
+            <button class="btn" data-url="github"><i class="ic">&#xE943;</i>GitHub</button>
+            <button class="btn" data-url="releases"><i class="ic">&#xE896;</i>Releases &amp; downloads</button>
+          </div>
+          <div class="by">Developed by <a href="#" data-url="pixel">The Pixel Workshop</a></div>
         </div>
       </section>
     </div>
@@ -251,7 +256,7 @@
     <span id="sbLog">Log <b>off</b></span>
     <span class="grow"></span>
     <span class="chip" id="sbWeb">Web view off</span>
-    <span class="chip"><i class="ic">&#xE8B7;</i>Portable</span>
+    <span class="chip" id="sbMode"><i class="ic">&#xE8B7;</i>Portable</span>
   </footer>
 </div>
 
@@ -264,6 +269,7 @@
 </dialog>
 
 <div id="toasts"></div>
+<script src="themes.js"></script>
 <script src="term.js"></script>
 <script src="app.js"></script>
 </body>

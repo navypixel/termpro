@@ -2,6 +2,10 @@
 // sends a fixed string, or randomly generated parser test messages, on a timer.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[path = "../appearance.rs"]
+mod appearance;
+#[path = "../install.rs"]
+mod install;
 #[path = "../ctl.rs"]
 #[allow(dead_code)]
 mod ctl;
@@ -445,6 +449,8 @@ struct Init {
     appearance: serde_json::Value,
     ports: Vec<PortInfo>,
     settings_path: String,
+    /// true when this copy was installed by TermPro-Setup.exe
+    installed: bool,
 }
 
 fn read_json(p: PathBuf) -> serde_json::Value {
@@ -478,7 +484,7 @@ fn list_ports_impl() -> Vec<PortInfo> {
 async fn get_init() -> Result<Init, String> {
     let tp = read_json(exe_dir().join("TermPro.settings.json"));
     let mut appearance = serde_json::Map::new();
-    for k in ["theme", "accent", "font_family", "font_size", "ts_color"] {
+    for k in ["font_family", "font_size", "ts_color"] {
         if let Some(v) = tp.get(k) {
             appearance.insert(k.into(), v.clone());
         }
@@ -489,6 +495,7 @@ async fn get_init() -> Result<Init, String> {
         appearance: serde_json::Value::Object(appearance),
         ports: list_ports_impl(),
         settings_path: settings_path().display().to_string(),
+        installed: install::is_this_copy(),
     })
 }
 
@@ -499,6 +506,11 @@ async fn save_settings(settings: serde_json::Value) -> Result<(), String> {
     }
     let s = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
     fs::write(settings_path(), s).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn open_link(which: String) -> Result<(), String> {
+    appearance::open_link(&which)
 }
 
 #[tauri::command]
@@ -604,8 +616,9 @@ fn main() {
             let d = Arc::new(Diag::new(app.handle().clone()));
             app.manage(d.clone());
             start_watchdog(app.handle().clone(), d);
-            let light = read_json(exe_dir().join("TermPro.settings.json")).get("theme").and_then(|v| v.as_str()) == Some("light");
-            let bg = if light { tauri::window::Color(243, 243, 243, 255) } else { tauri::window::Color(27, 25, 32, 255) };
+            // Diagnostics has its own theme (Dark Orange unless changed in its Settings tab)
+            let theme = read_json(settings_path()).get("theme").and_then(|v| v.as_str()).filter(|t| appearance::THEMES.contains(t)).unwrap_or("orange").to_string();
+            let bg = appearance::window_bg(&theme);
             let mut b = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("diag/index.html".into()))
                 .title("Term Pro - Diagnostics")
                 .icon(tauri::image::Image::from_bytes(include_bytes!("../../icons/diag.ico"))?)?
@@ -626,6 +639,7 @@ fn main() {
             get_init,
             save_settings,
             list_ports,
+            open_link,
             tcp_connect,
             serial_open,
             disconnect,

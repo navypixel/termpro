@@ -32,13 +32,15 @@ One 8 MB exe for Windows. No installer, no runtime, nothing left behind.
 | --- | --- | --- |
 | <img src="docs/assets/logo.png" width="20" align="center"> **Term Pro** | TCP server, TCP client, serial terminal and parser | [`TermPro.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro.exe) (8.1 MB) |
 | <img src="docs/assets/logo-diagnostics.png" width="20" align="center"> **Term Pro Diagnostics** | Sends random test telegrams on a timer | [`TermPro-Diagnostics.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro-Diagnostics.exe) (6.8 MB) |
+| <img src="docs/assets/logo.png" width="20" align="center"> **Installer** | Both apps, with Start menu and desktop shortcuts | [`TermPro-Setup.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro-Setup.exe) (21.4 MB) |
 
-1. **Download** the exe and put it anywhere: desktop, USB stick or a network share.
+1. **Download** the exe and put it anywhere: desktop, USB stick or a network share. Or run `TermPro-Setup.exe` to install both apps.
 2. **Run it.** Start a TCP server, connect to a device as a client, or open a COM port.
 3. **Pick a parser** on the Parser tab and watch packages appear as they are scanned.
 
 > **Needs:** Windows 10 or 11 (x64) with the Microsoft Edge WebView2 Runtime, which is built in to Windows 11 and up-to-date Windows 10.<br>
-> **Portable:** settings live in `TermPro.settings.json` next to the exe. Delete it to reset. Nothing is written to the registry.
+> **Portable:** settings live in `TermPro.settings.json` next to the exe. Delete it to reset. The portable exes write nothing to the registry.<br>
+> **Installer:** installs for your Windows account only (no admin rights), by default to `%LOCALAPPDATA%\Programs\Term Pro`. Remove it from Settings > Apps > Installed apps.
 
 ## How it fits in
 
@@ -166,7 +168,7 @@ Then run `build.bat`. It runs the tests, builds both apps and writes them to `di
 
 Version 1.0 is a full rewrite in Rust with a new Fluent-style interface. Your workflows carry over:
 
-- The eleven colour themes became dark / light with six accent colours.
+- The eleven colour themes became eight Fluent themes (Dark Purple, Dark Orange, Dark Red, Dark Blue, Dark Green, Dark Teal, Graphite, Light) with eight accent colours.
 - Mark / Space parity and 1.5 stop bits are not offered (not supported by the Rust serial library).
 - Fixed along the way: crashes on short FedEx telegrams, an STX without an ETX swallowing later data, a bad settings file stopping start-up, CSV formula injection, unescaped values in the web view and parser columns drifting after reordering.
 - SIM XML output is unchanged.

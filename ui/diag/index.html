@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="diag.css">
 </head>
-<body data-theme="dark" class="solid">
+<body data-theme="orange" data-mode="dark" class="solid">
 <div id="app">
 
   <!-- ================= title bar ================= -->
@@ -27,6 +27,7 @@
   <nav class="tabs-row">
     <div class="tabs" id="tabs">
       <button data-page="gen" class="active">Generator</button>
+      <button data-page="settings">Settings</button>
       <button data-page="about">About</button>
     </div>
     <div class="toolbar">
@@ -177,7 +178,28 @@
           <li>FedEx ADC 3.3.1 &mdash; SE telegrams with random dimensions, weight and 1&ndash;3 barcodes of 1&ndash;50 characters, optional no-reads</li>
           <li>Every generated format is checked against Term Pro's own parser</li>
         </ul>
-        <p class="muted">Uses Term Pro's theme and accent colour. Settings are saved next to the exe.</p>
+        <p class="muted">Settings are saved next to the exe.</p>
+        <div class="links">
+          <button class="btn" data-url="github"><i class="ic">&#xE943;</i>GitHub</button>
+          <button class="btn" data-url="releases"><i class="ic">&#xE896;</i>Releases &amp; downloads</button>
+        </div>
+        <div class="by">Developed by <a href="#" data-url="pixel">The Pixel Workshop</a></div>
+      </div>
+    </div>
+
+    <!-- settings -->
+    <div class="content page about-page" id="page-settings">
+      <div class="settings">
+        <h2>Appearance</h2>
+        <div class="srow stack">
+          <div><b>Theme</b><small>Background colour of the window. Picking a theme also picks its matching accent.</small></div>
+          <div class="themes" id="themeGrid"></div>
+        </div>
+        <div class="srow">
+          <div><b>Accent colour</b><small>Used for tabs, buttons and highlights.</small></div>
+          <div class="swatches" id="accentSw"></div>
+        </div>
+        <p class="muted" style="font-size:12px;margin:12px 2px">The terminal font and timestamp colour follow Term Pro's settings.</p>
       </div>
     </div>
   </main>
@@ -190,11 +212,12 @@
     <span>Errors <b id="sbErr">0</b></span>
     <span>Next number <b id="sbSeq">1</b></span>
     <span class="grow"></span>
-    <span class="chip"><i class="ic">&#xE8B7;</i>Portable</span>
+    <span class="chip" id="sbMode"><i class="ic">&#xE8B7;</i>Portable</span>
   </footer>
 </div>
 
 <div id="toasts"></div>
+<script src="../themes.js"></script>
 <script src="../term.js"></script>
 <script src="diag.js"></script>
 </body>

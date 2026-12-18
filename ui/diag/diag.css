@@ -62,3 +62,6 @@ input.num { width: 96px; }
 .term-foot .own { display: flex; align-items: center; gap: 7px; color: var(--muted); }
 .term-foot .own input { accent-color: var(--accent); margin: 0; }
 .term-foot span { margin-left: auto; }
+
+/* settings tab */
+.main.diag #page-settings .settings { width: 100%; max-width: 820px; margin: 0 auto; }

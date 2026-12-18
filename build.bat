@@ -3,7 +3,8 @@ setlocal
 REM ============================================================
 REM  Term Pro v1 (Rust) - build the portable exe
 REM  Needs: Rust (rustup) + Visual Studio C++ Build Tools.
-REM  Output: dist\TermPro.exe  (copy it anywhere - USB, share, PC)
+REM  Output: dist\TermPro.exe, dist\TermPro-Diagnostics.exe (portable)
+REM          dist\TermPro-Setup.exe (installer)
 REM ============================================================
 cd /d "%~dp0"
 
@@ -35,11 +36,19 @@ REM Tauri gives every exe icons\icon.ico - swap in the orange Diagnostics icon.
 powershell -NoProfile -ExecutionPolicy Bypass -File "tools\set-exe-icon.ps1" "dist\TermPro-Diagnostics.exe" "icons\diag.ico"
 if errorlevel 1 goto :fail
 
+REM The installer carries the two exes above inside it, so it is built last.
+echo Building TermPro-Setup.exe ...
+cargo build --release --bin termpro-setup --features setup
+if errorlevel 1 goto :fail
+copy /y "target\release\termpro-setup.exe" "dist\TermPro-Setup.exe" >nul
+
 echo.
 echo ============================================================
-echo  Done!  dist\TermPro.exe and dist\TermPro-Diagnostics.exe are ready.
-echo  Portable: settings are saved next to the exe in
-echo  TermPro.settings.json. Delete that file to reset.
+echo  Done!  In dist:
+echo    TermPro.exe, TermPro-Diagnostics.exe  - portable, run from anywhere
+echo    TermPro-Setup.exe                     - installer (Start menu, desktop
+echo                                            shortcut, Installed apps entry)
+echo  Settings are saved next to the exe in TermPro.settings.json.
 echo ============================================================
 pause
 exit /b 0

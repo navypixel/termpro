@@ -9,11 +9,6 @@ const appWin = TAURI.window.getCurrentWindow();
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
-const ACCENTS = {
-  blue: { dark: '#60cdff', light: '#005fb8' }, purple: { dark: '#b4a0ff', light: '#6b4fd8' },
-  green: { dark: '#6ccb5f', light: '#0f7b0f' }, amber: { dark: '#f7c55a', light: '#9d5d00' },
-  pink: { dark: '#ff8ac4', light: '#bf0077' }, orange: { dark: '#ff9b62', light: '#c74b00' },
-};
 const CARD_COLORS = { sent: '#b4a0ff', rate: '#3ccf91', recv: '#f0a830' };
 const MODES = ['Fixed string', 'Dims & Weight', 'Dims Only', 'Volume MID', 'FedEx ADC 3.3.1'];
 const MODE_ENDING = { 'Dims & Weight': 'crlf', 'Dims Only': 'crlf', 'Volume MID': 'crlf_wrap', 'FedEx ADC 3.3.1': 'stxetx' };
@@ -29,6 +24,7 @@ const DEF_CFG = {
 const DEF = {
   link: 'tcp', host: '127.0.0.1', port: '8080',
   serial_port: '', baud: '9600', data_bits: '8', parity: 'None', stop_bits: '1', handshake: 'OFF',
+  theme: 'orange', accent: 'orange',
   timestamps: true, show_dir: true, show_addr: false, special_chars: 'names', break_lines: true, tx_own_line: true,
 };
 const NUM_FIELDS = ['len_min', 'len_max', 'wid_min', 'wid_max', 'hgt_min', 'hgt_max', 'wt_min', 'wt_max',
@@ -71,13 +67,12 @@ function save() {
 }
 function num(v, d) { const n = Number(v); return Number.isFinite(n) ? n : d; }
 
-/* ------------------------------------------------------------------ appearance (from Term Pro) */
+/* ------------------------------------------------------------------ appearance */
+/* Theme and accent are Diagnostics' own (Dark Orange by default); the terminal
+   font and timestamp colour follow Term Pro. */
 function applyAppearance(a) {
-  const theme = a.theme === 'light' ? 'light' : 'dark';
-  document.body.dataset.theme = theme;
-  const acc = ACCENTS[a.accent] || ACCENTS.blue;
+  ThemeKit.apply(S.theme, S.accent);
   const root = document.documentElement.style;
-  root.setProperty('--accent', acc[theme]);
   root.setProperty('--ts', /^#[0-9a-f]{6}$/i.test(a.ts_color || '') ? a.ts_color : '#4cc2ff');
   root.setProperty('--mono', `"${a.font_family || 'Cascadia Mono'}", "Cascadia Mono", Consolas, monospace`);
   root.setProperty('--mono-size', Math.min(24, Math.max(8, num(a.font_size, 12))) + 'px');
@@ -220,6 +215,7 @@ function selectPage(p) {
   $('#page-gen').classList.toggle('active', p === 'gen');
   $('#page-gen-left').classList.toggle('active', p === 'gen');
   $('#page-about').classList.toggle('active', p === 'about');
+  $('#page-settings').classList.toggle('active', p === 'settings');
   $('#termTools').style.visibility = p === 'gen' ? 'visible' : 'hidden';
 }
 function updatePauseBtn() {
@@ -237,6 +233,10 @@ function wire() {
   };
   appWin.onResized(syncMax); syncMax();
   $$('#tabs button').forEach(b => b.onclick = () => selectPage(b.dataset.page));
+  ThemeKit.build($('#themeGrid'), $('#accentSw'),
+    (id, accent) => { S.theme = id; if (accent) S.accent = accent; ThemeKit.apply(S.theme, S.accent); render(); save(); },
+    k => { S.accent = k; ThemeKit.apply(S.theme, S.accent); render(); save(); });
+  $$('[data-url]').forEach(a => a.onclick = e => { e.preventDefault(); invoke('open_link', { which: a.dataset.url }).catch(() => {}); });
 
   // toolbar
   $('#tbClear').onclick = () => term.clear();
@@ -343,8 +343,11 @@ async function init() {
   if (!MODES.includes(C.mode)) C.mode = DEF_CFG.mode;
   if (!['tcp', 'serial'].includes(S.link)) S.link = 'tcp';
   C.interval_ms = Math.max(10, Math.round(num(C.interval_ms, 1000)));
+  if (!THEMES.some(t => t.id === S.theme)) S.theme = DEF.theme;
+  if (!ACCENTS[S.accent]) S.accent = DEF.accent;
   applyAppearance(d.appearance || {});
   setText('sbVer', 'v' + VERSION); setText('aboutVer', 'Version ' + VERSION);
+  if (d.installed) $('#sbMode').innerHTML = '<i class="ic">&#xE7B8;</i>Installed';
 
   TermKit.init(S, () => { updatePauseBtn(); save(); });
   term = new TermKit.Term($('#term'));

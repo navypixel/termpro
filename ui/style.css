@@ -9,9 +9,9 @@
   --radius: 8px;
 }
 
-body[data-theme="dark"] {
+body[data-mode="dark"] {
   --app-bg: transparent;
-  --solid-bg: #1f1d23;
+  --solid-bg: var(--theme-solid, #1f1d23);
   --card: rgba(255, 255, 255, .045);
   --card-hi: rgba(255, 255, 255, .07);
   --line: rgba(255, 255, 255, .075);
@@ -24,7 +24,7 @@ body[data-theme="dark"] {
   --field-line: rgba(255, 255, 255, .09);
   --term-bg: rgba(0, 0, 0, .26);
   --hover: rgba(255, 255, 255, .05);
-  --sel: rgba(96, 205, 255, .13);
+  --sel: color-mix(in srgb, var(--accent) 14%, transparent);
   --good: #6ccb5f;
   --bad: #ff99a4;
   --warn: #f0a830;
@@ -35,7 +35,7 @@ body[data-theme="dark"] {
   color-scheme: dark;
 }
 
-body[data-theme="light"] {
+body[data-mode="light"] {
   --app-bg: transparent;
   --solid-bg: #f3f3f3;
   --card: rgba(255, 255, 255, .62);
@@ -50,7 +50,7 @@ body[data-theme="light"] {
   --field-line: rgba(0, 0, 0, .1);
   --term-bg: rgba(255, 255, 255, .72);
   --hover: rgba(0, 0, 0, .04);
-  --sel: rgba(0, 95, 184, .1);
+  --sel: color-mix(in srgb, var(--accent) 11%, transparent);
   --good: #0f7b0f;
   --bad: #c42b1c;
   --warn: #9d5d00;
@@ -68,12 +68,43 @@ body {
   -webkit-user-select: none; user-select: none; cursor: default;
 }
 body.solid { background: var(--backdrop); }
-body[data-theme="dark"] {
-  /* deep charcoal with a faint plum tint, like Windows 11 Mica on a dark wallpaper */
+/* Themes (ids match ui/themes.js and src/themes.rs). Not tied to <body> so the
+   theme tiles on the Settings page can preview their own backdrop. */
+[data-theme="dark"] {      /* Dark Purple: charcoal with a faint plum tint */
   --backdrop: radial-gradient(120% 90% at 85% 0%, #2a1f2c 0%, rgba(42, 31, 44, 0) 60%),
               linear-gradient(160deg, #1d1b22 0%, #1b1a20 45%, #221b25 100%);
 }
-body[data-theme="light"] {
+[data-theme="orange"] {
+  --backdrop: radial-gradient(120% 90% at 85% 0%, #4a2a14 0%, rgba(74, 42, 20, 0) 62%),
+              linear-gradient(160deg, #211a16 0%, #1c1613 45%, #2a1c12 100%);
+  --theme-solid: #231c17;
+}
+[data-theme="red"] {
+  --backdrop: radial-gradient(120% 90% at 85% 0%, #4a1a20 0%, rgba(74, 26, 32, 0) 62%),
+              linear-gradient(160deg, #211819 0%, #1c1415 45%, #2c1518 100%);
+  --theme-solid: #231a1b;
+}
+[data-theme="blue"] {
+  --backdrop: radial-gradient(120% 90% at 85% 0%, #17324f 0%, rgba(23, 50, 79, 0) 62%),
+              linear-gradient(160deg, #181d26 0%, #141821 45%, #172233 100%);
+  --theme-solid: #1a1f29;
+}
+[data-theme="green"] {
+  --backdrop: radial-gradient(120% 90% at 85% 0%, #183d27 0%, rgba(24, 61, 39, 0) 62%),
+              linear-gradient(160deg, #171e1a 0%, #131915 45%, #16281b 100%);
+  --theme-solid: #19201c;
+}
+[data-theme="teal"] {
+  --backdrop: radial-gradient(120% 90% at 85% 0%, #123d3f 0%, rgba(18, 61, 63, 0) 62%),
+              linear-gradient(160deg, #161e20 0%, #12191b 45%, #14292b 100%);
+  --theme-solid: #182022;
+}
+[data-theme="graphite"] {
+  --backdrop: radial-gradient(120% 90% at 85% 0%, #2e2e30 0%, rgba(46, 46, 48, 0) 60%),
+              linear-gradient(160deg, #1f1f20 0%, #1a1a1b 45%, #222224 100%);
+  --theme-solid: #202021;
+}
+[data-theme="light"] {
   --backdrop: radial-gradient(120% 90% at 85% 0%, #f6eef4 0%, rgba(246, 238, 244, 0) 60%),
               linear-gradient(160deg, #f3f3f5 0%, #f1f1f3 50%, #f0eef2 100%);
 }
@@ -254,6 +285,9 @@ body.show-ts .ln .ts, body.show-dir .ln .dir, body.show-addr .ln .addr { display
 .sendbox input { font-family: var(--mono); font-size: var(--mono-size); }
 .sendbox .le { width: 82px; }
 .sendbox .btn { justify-content: center; min-width: 96px; }
+/* Send 1 = accent, Send 2 and 3 step down to darker shades of it */
+.sendbox .btn.primary.s2 { background: color-mix(in srgb, var(--accent) 82%, #000); }
+.sendbox .btn.primary.s3 { background: color-mix(in srgb, var(--accent) 66%, #000); }
 .sendbox .spacer { width: 82px; }
 
 /* ---------------------------------------------------------------- parser table */
@@ -325,6 +359,21 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; font-siz
 .swatches { display: flex; gap: 8px; }
 .swatches button { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; outline: 0; padding: 0; }
 .swatches button.on { border-color: var(--fg); }
+.srow.stack { flex-direction: column; align-items: stretch; }
+.themes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 720px; }
+.themes button {
+  position: relative; height: 56px; padding: 0; border-radius: 6px; overflow: hidden; text-align: left;
+  background: var(--backdrop); border: 2px solid var(--field-line); outline: 0;
+}
+.themes button:hover { border-color: var(--line-hi); }
+.themes button.on { border-color: var(--accent); }
+.themes button i { position: absolute; left: 9px; top: 9px; width: 22px; height: 6px; border-radius: 3px; }
+.themes button span { position: absolute; left: 9px; bottom: 7px; font-size: 12px; color: rgba(255, 255, 255, .92); }
+.themes button[data-theme="light"] span { color: rgba(0, 0, 0, .85); }
+.about .links { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 16px 0 6px; }
+.about .by { margin-top: 18px; font-size: 12px; color: var(--muted); }
+.about .by a, .about a.lnk { color: var(--accent); text-decoration: none; cursor: pointer; }
+.about .by a:hover, .about a.lnk:hover { text-decoration: underline; }
 .switch { position: relative; width: 40px; height: 20px; flex: none; }
 .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
 .switch i { position: absolute; inset: 0; border-radius: 10px; border: 1px solid var(--muted); transition: .15s; }

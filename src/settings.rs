@@ -9,7 +9,7 @@ use std::path::PathBuf;
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 pub const MODES: [&str; 4] = ["Dims & Weight", "Dims Only", "Volume MID", "FedEx ADC 3.3.1"];
-pub const ACCENTS: [&str; 6] = ["blue", "purple", "green", "amber", "pink", "orange"];
+use crate::appearance::{ACCENTS, THEMES};
 const LINE_ENDINGS: [&str; 4] = ["None", "CR", "LF", "CRLF"];
 const SPECIAL_CHARS: [&str; 5] = ["names", "dots", "hex", "dec", "text"];
 
@@ -96,7 +96,7 @@ impl Settings {
 
     pub fn sanitized(mut self) -> Self {
         let d = Settings::default();
-        if self.theme != "dark" && self.theme != "light" {
+        if !THEMES.contains(&self.theme.as_str()) {
             self.theme = d.theme.clone();
         }
         if !ACCENTS.contains(&self.accent.as_str()) {

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Installer:** `TermPro-Setup.exe` installs Term Pro and (optionally) Term Pro Diagnostics for the current Windows account, with no admin rights needed. It adds Start menu shortcuts, an optional desktop shortcut and an entry in Installed apps, which uninstalls cleanly. The portable exes are still available.
+- Eight themes: Dark Purple (the original), Dark Orange, Dark Red, Dark Blue, Dark Green, Dark Teal, Graphite and Light. Picking a theme also picks its matching accent.
+- Two new accent colours: teal and red.
+- About page (both apps): links to GitHub and to the releases page, plus a "Developed by The Pixel Workshop" credit.
+- Diagnostics has its own Settings tab for theme and accent. It starts in Dark Orange.
+
+### Changed
+- Send 1, Send 2 and Send 3 use the accent colour in three steps from light to dark.
+- The status bar says "Installed" instead of "Portable" for copies installed by Setup.
+
 ## v1.0.0 — 2026-12-17
 
 The first release of Term Pro rewritten in Rust (Tauri 2 / WebView2), replacing Term Pro 3.5 (C#).
