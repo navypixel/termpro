@@ -212,13 +212,19 @@ $dir = $env:TP_DIR
 foreach ($n in @({files})) {{ Remove-Item -LiteralPath (Join-Path $dir $n) -Force }}
 foreach ($n in @({dirs})) {{ Remove-Item -LiteralPath (Join-Path $dir $n) -Recurse -Force }}
 if (-not (Get-ChildItem -LiteralPath $dir -Force)) {{ Remove-Item -LiteralPath $dir -Force }}
-Remove-Item -LiteralPath (Join-Path ([Environment]::GetFolderPath('Programs')) '{START_MENU_FOLDER}') -Recurse -Force
+# Shortcuts and the Installed apps entry are removed only while they still
+# belong to this folder: Term Pro may have been installed again elsewhere since.
 $wsh = New-Object -ComObject WScript.Shell
-foreach ($n in '{MAIN_LNK}','{DIAG_LNK}') {{
-  $l = Join-Path ([Environment]::GetFolderPath('Desktop')) $n
+$menu = Join-Path ([Environment]::GetFolderPath('Programs')) '{START_MENU_FOLDER}'
+foreach ($l in (Join-Path $menu '{MAIN_LNK}'), (Join-Path $menu '{DIAG_LNK}'),
+               (Join-Path ([Environment]::GetFolderPath('Desktop')) '{MAIN_LNK}'),
+               (Join-Path ([Environment]::GetFolderPath('Desktop')) '{DIAG_LNK}')) {{
   if ((Test-Path -LiteralPath $l) -and ($wsh.CreateShortcut($l).TargetPath -like "$dir\*")) {{ Remove-Item -LiteralPath $l -Force }}
 }}
-Remove-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TermPro' -Recurse -Force
+if ((Test-Path -LiteralPath $menu) -and -not (Get-ChildItem -LiteralPath $menu -Force)) {{ Remove-Item -LiteralPath $menu -Force }}
+$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TermPro'
+$loc = (Get-ItemProperty -Path $key).InstallLocation
+if ($loc -and ($loc.TrimEnd('\') -eq $dir.TrimEnd('\'))) {{ Remove-Item -Path $key -Recurse -Force }}
 # Tell Explorer, or the removed icons stay on the desktop until it is refreshed
 Add-Type -Namespace TP -Name Shell -MemberDefinition '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern void SHChangeNotify(int e, uint f, string a, IntPtr b);'
 foreach ($n in '{MAIN_LNK}','{DIAG_LNK}') {{ [TP.Shell]::SHChangeNotify(4, 5, (Join-Path ([Environment]::GetFolderPath('Desktop')) $n), [IntPtr]::Zero) }}

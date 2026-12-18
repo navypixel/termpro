@@ -9,6 +9,7 @@ mod install;
 mod parser;
 mod settings;
 mod simxml;
+mod startup;
 mod webview;
 
 use std::os::windows::process::CommandExt;
@@ -230,42 +231,20 @@ fn core_theme(app: &tauri::App) -> String {
     app.state::<Arc<Core>>().settings.lock().unwrap().theme.clone()
 }
 
-const RESTART_ARG: &str = "--watchdog-restart";
-
-/// The WebView2 runtime can occasionally crash its browser process in the
-/// first seconds after launch, leaving a blank window. If the UI has not
-/// checked in shortly after start-up, relaunch once (nothing is connected yet).
-fn start_watchdog(handle: tauri::AppHandle, core: Arc<Core>) {
-    if std::env::args().any(|a| a == RESTART_ARG) {
-        return; // already restarted once: never loop
-    }
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_secs(9));
-        let alive = core.last_ui.lock().unwrap().map_or(false, |t| t.elapsed().as_secs() < 4);
-        if !alive {
-            if let Ok(exe) = std::env::current_exe() {
-                let _ = std::process::Command::new(exe).arg(RESTART_ARG).spawn();
-            }
-            handle.exit(0);
-        }
-    });
-}
-
 fn main() {
     // Installed copies: Windows' Installed apps list runs "TermPro.exe --uninstall"
     if std::env::args().any(|a| a == "--uninstall") {
         install::uninstall();
         return;
     }
-    if std::env::args().any(|a| a == RESTART_ARG) {
-        // let the previous instance's WebView2 processes release the data folder
-        std::thread::sleep(std::time::Duration::from_secs(2));
-    }
+    startup::pause_if_restarted();
     let app = tauri::Builder::default()
         .setup(|app| {
             let core = Arc::new(Core::new(app.handle().clone()));
             app.manage(core.clone());
-            start_watchdog(app.handle().clone(), core);
+            startup::watch(app.handle().clone(), "Term Pro", move || {
+                core.last_ui.lock().unwrap().map_or(false, |t| t.elapsed().as_secs() < 4)
+            });
             let bg = appearance::window_bg(&core_theme(app));
             let mut b = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Term Pro")

@@ -6,6 +6,8 @@
 mod appearance;
 #[path = "../install.rs"]
 mod install;
+#[path = "../startup.rs"]
+mod startup;
 #[path = "../ctl.rs"]
 #[allow(dead_code)]
 mod ctl;
@@ -587,35 +589,15 @@ async fn stats(st: St<'_>) -> Result<Stats, String> {
     Ok(st.stats())
 }
 
-const RESTART_ARG: &str = "--watchdog-restart";
-
-/// Same start-up safety net as Term Pro: if WebView2 fails to come up,
-/// relaunch once.
-fn start_watchdog(handle: AppHandle, d: Arc<Diag>) {
-    if std::env::args().any(|a| a == RESTART_ARG) {
-        return;
-    }
-    thread::spawn(move || {
-        thread::sleep(Duration::from_secs(9));
-        let alive = d.last_ui.lock().unwrap().map_or(false, |t| t.elapsed().as_secs() < 4);
-        if !alive {
-            if let Ok(exe) = std::env::current_exe() {
-                let _ = std::process::Command::new(exe).arg(RESTART_ARG).spawn();
-            }
-            handle.exit(0);
-        }
-    });
-}
-
 fn main() {
-    if std::env::args().any(|a| a == RESTART_ARG) {
-        thread::sleep(Duration::from_secs(2));
-    }
+    startup::pause_if_restarted();
     let app = tauri::Builder::default()
         .setup(|app| {
             let d = Arc::new(Diag::new(app.handle().clone()));
             app.manage(d.clone());
-            start_watchdog(app.handle().clone(), d);
+            startup::watch(app.handle().clone(), "Term Pro - Diagnostics", move || {
+                d.last_ui.lock().unwrap().map_or(false, |t| t.elapsed().as_secs() < 4)
+            });
             // Diagnostics has its own theme (Dark Orange unless changed in its Settings tab)
             let theme = read_json(settings_path()).get("theme").and_then(|v| v.as_str()).filter(|t| appearance::THEMES.contains(t)).unwrap_or("orange").to_string();
             let bg = appearance::window_bg(&theme);
