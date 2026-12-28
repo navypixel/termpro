@@ -219,11 +219,12 @@
 
     <div class="split flip">
       <div class="text" style="--dot: var(--pink)">
-        <div class="kicker" style="color:var(--pink)">Parser</div>
+        <div class="kicker" style="color:var(--pink)">Protocols</div>
         <h2>Packages, not bytes.</h2>
         <p class="sub" style="margin-bottom:0">Pick a format and every telegram becomes a row: dimensions, weight and barcodes, with no-reads and zero dimensions highlighted.</p>
         <ul>
-          <li><b>Dims &amp; Weight</b>, Dims only, Volume MID and barcode strings</li>
+          <li><b>Add only what you need:</b> formats are protocols, and the parser stays hidden without one</li>
+          <li><b>Dims &amp; Weight</b>, Dims Only and Volume MID, or import your own</li>
           <li><b>FedEx ADC 3.3.1</b> SE telegrams with up to three barcodes</li>
           <li><b>Live read rate</b> on the status card</li>
           <li><b>Reorder and hide columns</b>, export CSV or SIM XML</li>
@@ -292,7 +293,7 @@
           <p class="sub" style="margin:0">A second portable exe that plays the part of the device. It connects to a TCP server or a COM port and sends a message every <i>X</i> seconds, from 10 ms to 24 hours.</p>
           <ul>
             <li><b>Fixed strings</b> with tokens, a message number and the clock</li>
-            <li><b>Random parser messages</b> with your own min / max for every dimension and the weight</li>
+            <li><b>Random protocol messages</b> with your own min / max for every dimension and the weight</li>
             <li><b>FedEx telegrams</b> with 1 to 3 random barcodes of 1 to 50 characters and a chosen no-read rate</li>
             <li><b>Zero dimensions</b> on demand, to test failed measurements</li>
             <li><b>Preview</b> of the next message and a "stop after N" limit</li>
@@ -359,7 +360,7 @@
     <div class="steps">
       <div><b>Download</b> the exe and put it anywhere you like.</div>
       <div><b>Run it</b> and start a server, connect as a client or open a COM port.</div>
-      <div><b>Pick a parser</b> on the Parser tab and watch packages arrive.</div>
+      <div><b>Add a protocol</b> if you want messages parsed into a table.</div>
     </div>
     <p class="note">Needs Windows 10 or 11 (x64) with the Microsoft Edge WebView2 Runtime, built in to Windows 11 and up-to-date Windows 10.<br>
       Prefer to build it yourself? See <a href="https://github.com/navypixel/termpro#build-from-source">Build from source</a>.</p>

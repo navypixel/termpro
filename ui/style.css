@@ -182,6 +182,10 @@ body.solid #app { background: transparent; }
 .card[data-k="thru"]   { --c: #3ccf91; }
 .card[data-k="parser"] { --c: #ff6b9a; }
 
+/* no protocol switched on: the Parser is not there at all */
+body.no-parser #tabs [data-page="parser"], body.no-parser .card[data-k="parser"] { display: none; }
+body.no-parser .cards { grid-template-columns: repeat(4, 1fr); }
+
 /* ---------------------------------------------------------------- main / pages */
 .main { display: grid; grid-template-columns: 1fr 300px; gap: 10px; padding: 0 12px 10px; min-height: 0; }
 .main.no-pane { grid-template-columns: 1fr 0; gap: 0; }
@@ -352,6 +356,13 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; font-siz
 .srow b { font-weight: 400; display: block; }
 .srow small { color: var(--muted); font-size: 12px; }
 .inline { display: flex; align-items: center; gap: 10px; }
+.lead { color: var(--muted); font-size: 12.5px; }
+.proto .pver { color: var(--muted); font: 11.5px var(--mono); margin-left: 4px; }
+.proto small { display: block; margin-top: 2px; }
+.proto .by { color: var(--faint); font-size: 11.5px; }
+.proto.off b, .proto.off small { opacity: .55; }
+.srow.none { border-style: dashed; background: none; }
+.srow.perr { border-left: 3px solid var(--bad); }
 .segm { display: flex; border: 1px solid var(--field-line); border-radius: 6px; overflow: hidden; }
 .segm button { border: 0; background: var(--field); padding: 6px 16px; }
 .segm button + button { border-left: 1px solid var(--field-line); }

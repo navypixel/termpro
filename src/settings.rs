@@ -8,8 +8,8 @@ use std::path::PathBuf;
 
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-pub const MODES: [&str; 4] = ["Dims & Weight", "Dims Only", "Volume MID", "FedEx ADC 3.3.1"];
 use crate::appearance::{ACCENTS, THEMES};
+use crate::protocol::legacy_id;
 const LINE_ENDINGS: [&str; 4] = ["None", "CR", "LF", "CRLF"];
 const SPECIAL_CHARS: [&str; 5] = ["names", "dots", "hex", "dec", "text"];
 
@@ -38,7 +38,10 @@ pub struct Settings {
     pub parity: String,
     pub stop_bits: String,
     pub handshake: String,
+    /// id of the protocol the Parser is using ("" = none)
     pub parser_mode: String,
+    /// ids of installed protocols that are switched off
+    pub protocols_off: Vec<String>,
     pub webview_port: u16,
     pub details_pane: bool,
     /// look for a newer version at start-up
@@ -72,7 +75,8 @@ impl Default for Settings {
             parity: "None".into(),
             stop_bits: "1".into(),
             handshake: "OFF".into(),
-            parser_mode: "Dims & Weight".into(),
+            parser_mode: String::new(),
+            protocols_off: Vec::new(),
             webview_port: 8745,
             details_pane: true,
             check_updates: true,
@@ -121,8 +125,15 @@ impl Settings {
         if !LINE_ENDINGS.contains(&self.line_ending.as_str()) {
             self.line_ending = d.line_ending.clone();
         }
-        if !MODES.contains(&self.parser_mode.as_str()) {
-            self.parser_mode = d.parser_mode.clone();
+        // v1.0.0 stored parser names; protocols go by id
+        if let Some(id) = legacy_id(&self.parser_mode) {
+            self.parser_mode = id.into();
+        }
+        for m in [&mut self.col_order, &mut self.col_hidden] {
+            *m = std::mem::take(m)
+                .into_iter()
+                .map(|(k, v)| (legacy_id(&k).map_or(k, String::from), v))
+                .collect();
         }
         if self.webview_port < 1024 {
             self.webview_port = d.webview_port;

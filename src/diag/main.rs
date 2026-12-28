@@ -14,9 +14,10 @@ mod update;
 #[allow(dead_code)]
 mod ctl;
 mod gen;
-#[cfg(test)]
 #[path = "../parser.rs"]
 mod parser;
+#[path = "../protocol.rs"]
+mod protocol;
 
 use std::fs;
 use std::io::{self, Read, Write};
@@ -30,7 +31,8 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder};
 
-use gen::{Gen, GenCfg};
+use gen::{Gen, GenCfg, FIXED};
+use protocol::{Part, Protocol, Store};
 
 fn exe_dir() -> PathBuf {
     std::env::current_exe()
@@ -135,7 +137,7 @@ impl Diag {
             run_since: Mutex::new(None),
             next_at: Mutex::new(None),
             cfg: Mutex::new(GenCfg::default()),
-            gen: Mutex::new(Gen::new()),
+            gen: Mutex::new(Gen { protocols: load_protocols(), ..Gen::new() }),
             sent_msgs: AtomicU64::new(0),
             sent_bytes: AtomicU64::new(0),
             rx_bytes: AtomicU64::new(0),
@@ -347,7 +349,7 @@ impl Diag {
     }
 
     fn send_once(&self, cfg: GenCfg) -> Result<(), String> {
-        let msg = self.gen.lock().unwrap().next(&cfg.sanitized());
+        let msg = self.gen.lock().unwrap().next(&cfg.sanitized())?;
         self.send_bytes(&msg)
     }
 
@@ -358,7 +360,12 @@ impl Diag {
         let cfg = cfg.sanitized();
         let limit = cfg.count;
         let secs = cfg.interval_ms as f64 / 1000.0;
-        let what = if cfg.mode == "Fixed string" { "the fixed string".to_string() } else { format!("random {} messages", cfg.mode) };
+        let what = if cfg.mode == FIXED {
+            "the fixed string".to_string()
+        } else {
+            let p = self.gen.lock().unwrap().protocol(&cfg.mode);
+            format!("random {} messages", p.ok_or("That protocol is no longer available. Pick another message type.")?.def.name)
+        };
         *self.cfg.lock().unwrap() = cfg;
         let gen = self.run_gen.fetch_add(1, SeqCst) + 1;
         self.running.store(true, SeqCst);
@@ -377,6 +384,13 @@ impl Diag {
                 }
                 let cfg = me.cfg.lock().unwrap().clone();
                 let msg = me.gen.lock().unwrap().next(&cfg);
+                let msg = match msg {
+                    Ok(m) => m,
+                    Err(e) => {
+                        me.stop_run(Some(&format!("Sending stopped: {e}")));
+                        return;
+                    }
+                };
                 if me.send_bytes(&msg).is_err() {
                     return; // drop_link already stopped the run
                 }
@@ -452,6 +466,7 @@ struct Init {
     /// Term Pro's appearance, so both apps look the same
     appearance: serde_json::Value,
     ports: Vec<PortInfo>,
+    protocols: Vec<ProtocolInfo>,
     settings_path: String,
     /// true when this copy was installed by TermPro-Setup.exe
     installed: bool,
@@ -484,8 +499,76 @@ fn list_ports_impl() -> Vec<PortInfo> {
     v
 }
 
+/// A message type in the list, and which settings it uses.
+#[derive(Serialize)]
+struct ProtocolInfo {
+    id: String,
+    name: String,
+    ending: String,
+    uses: Vec<String>,
+    no_read: bool,
+    fedex: bool,
+}
+
+/// Next to a Term Pro that has been started: the protocols switched on there.
+/// On its own: everything that comes with the app.
+fn load_protocols() -> Vec<Arc<Protocol>> {
+    let dir = exe_dir().join(protocol::FOLDER);
+    let list = if dir.is_dir() {
+        let tp = read_json(exe_dir().join("TermPro.settings.json"));
+        let off: Vec<&str> = tp
+            .get("protocols_off")
+            .and_then(|v| v.as_array())
+            .map(|a| a.iter().filter_map(|x| x.as_str()).collect())
+            .unwrap_or_default();
+        Store::open(dir).list().into_iter().filter(|p| !off.contains(&p.def.id.as_str())).collect()
+    } else {
+        protocol::included().into_iter().map(Arc::new).collect::<Vec<_>>()
+    };
+    list.into_iter().filter(|p| p.def.generate.is_some()).collect()
+}
+
+fn protocol_infos(d: &Diag) -> Vec<ProtocolInfo> {
+    let g = d.gen.lock().unwrap();
+    g.protocols
+        .iter()
+        .map(|p| {
+            let def = p.def.generate.as_ref();
+            let fedex = p.is_fedex();
+            let uses = if fedex {
+                ["length", "width", "height", "weight", "barcode"].map(String::from).to_vec()
+            } else {
+                p.template
+                    .iter()
+                    .filter_map(|t| match t {
+                        Part::Num(n, ..) => Some(n.clone()),
+                        Part::Barcode => Some("barcode".into()),
+                        _ => None,
+                    })
+                    .collect()
+            };
+            ProtocolInfo {
+                id: p.def.id.clone(),
+                name: p.def.name.clone(),
+                ending: def.map_or(String::new(), |g| g.ending.clone()),
+                uses,
+                no_read: fedex || def.map_or(false, |g| !g.no_read.is_empty()),
+                fedex,
+            }
+        })
+        .collect()
+}
+
+/// Reads the protocols again, so changes made in Term Pro show up.
 #[tauri::command]
-async fn get_init() -> Result<Init, String> {
+async fn get_protocols(st: St<'_>) -> Result<Vec<ProtocolInfo>, String> {
+    let list = load_protocols();
+    st.gen.lock().unwrap().protocols = list;
+    Ok(protocol_infos(&st))
+}
+
+#[tauri::command]
+async fn get_init(st: St<'_>) -> Result<Init, String> {
     let tp = read_json(exe_dir().join("TermPro.settings.json"));
     let mut appearance = serde_json::Map::new();
     for k in ["font_family", "font_size", "ts_color"] {
@@ -498,6 +581,7 @@ async fn get_init() -> Result<Init, String> {
         settings: read_json(settings_path()),
         appearance: serde_json::Value::Object(appearance),
         ports: list_ports_impl(),
+        protocols: protocol_infos(&st),
         settings_path: settings_path().display().to_string(),
         installed: install::is_this_copy(),
     })
@@ -578,7 +662,7 @@ async fn preview(st: St<'_>, cfg: GenCfg) -> Result<String, String> {
     let seq = g.seq;
     let msg = g.next(&cfg.sanitized());
     g.seq = seq;
-    Ok(String::from_utf8_lossy(&msg).into_owned())
+    Ok(String::from_utf8_lossy(&msg?).into_owned())
 }
 
 #[tauri::command]
@@ -626,6 +710,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_init,
+            get_protocols,
             save_settings,
             list_ports,
             open_link,

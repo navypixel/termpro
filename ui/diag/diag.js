@@ -10,13 +10,14 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
 const CARD_COLORS = { sent: '#b4a0ff', rate: '#3ccf91', recv: '#f0a830' };
-const MODES = ['Fixed string', 'Dims & Weight', 'Dims Only', 'Volume MID', 'FedEx ADC 3.3.1'];
-const MODE_ENDING = { 'Dims & Weight': 'crlf', 'Dims Only': 'crlf', 'Volume MID': 'crlf_wrap', 'FedEx ADC 3.3.1': 'stxetx' };
+const FIXED = 'Fixed string';
+/* message types saved by v1.0.0 -> protocol ids */
+const LEGACY = { 'Dims & Weight': 'dims-weight', 'Dims Only': 'dims-only', 'Volume MID': 'volume-mid', 'FedEx ADC 3.3.1': 'fedex-adc' };
 const QUICK = [0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60];
 const HIST = 90;
 
 const DEF_CFG = {
-  mode: 'Dims & Weight', fixed: 'test', ending: 'crlf',
+  mode: FIXED, fixed: 'test', ending: 'crlf',
   len_min: 10, len_max: 120, wid_min: 10, wid_max: 80, hgt_min: 5, hgt_max: 60, wt_min: 0.1, wt_max: 30,
   bc_min: 10, bc_max: 30, bc_count: 1, bc_chars: 'digits', noread_pct: 0, zero_pct: 0,
   system: 'GBZFCAST1CWC001', interval_ms: 1000, count: 0,
@@ -30,6 +31,7 @@ const DEF = {
 const NUM_FIELDS = ['len_min', 'len_max', 'wid_min', 'wid_max', 'hgt_min', 'hgt_max', 'wt_min', 'wt_max',
   'bc_min', 'bc_max', 'noread_pct', 'zero_pct'];
 
+let PROTOS = []; // protocols that can be generated
 let S = {}, C = {}, VERSION = '1.0.0';
 let term, stats = null, prevT = 0, samples = [];
 const hist = { sent: [], rate: [], recv: [] };
@@ -89,12 +91,33 @@ function cfgForRust() {
   return c;
 }
 function showModeFields() {
-  const fixed = C.mode === 'Fixed string', fedex = C.mode.startsWith('FedEx');
-  $('#fixedRow').classList.toggle('hidden', !fixed);
-  $('#fixedHint').classList.toggle('hidden', !fixed);
-  $('#genBox').classList.toggle('hidden', fixed);
-  $$('.wtRow').forEach(e => e.classList.toggle('hidden', !(fedex || C.mode === 'Dims & Weight')));
-  $$('.bcRow').forEach(e => e.classList.toggle('hidden', !fedex));
+  const p = PROTOS.find(x => x.id === C.mode), uses = p ? p.uses : [];
+  $('#fixedRow').classList.toggle('hidden', !!p);
+  $('#fixedHint').classList.toggle('hidden', !!p);
+  $('#genBox').classList.toggle('hidden', !uses.length);
+  const show = (cls, on) => $$('.' + cls).forEach(e => e.classList.toggle('hidden', !on));
+  show('lenRow', uses.includes('length')); show('widRow', uses.includes('width')); show('hgtRow', uses.includes('height'));
+  show('wtRow', uses.includes('weight'));
+  show('bcRow', uses.includes('barcode')); show('nrRow', !!p && p.no_read && uses.includes('barcode'));
+  show('fxRow', !!p && p.fedex); show('zeroRow', uses.some(u => u !== 'barcode'));
+  $('#protoHint').classList.toggle('hidden', PROTOS.length > 0);
+}
+function fillModes() {
+  const sel = $('#mode'); sel.innerHTML = '';
+  sel.add(new Option(FIXED, FIXED));
+  PROTOS.forEach(p => sel.add(new Option(p.name, p.id)));
+  if (C.mode !== FIXED && !PROTOS.some(p => p.id === C.mode)) { C.mode = FIXED; cfgChanged(); }
+  sel.value = C.mode;
+  showModeFields();
+}
+/** protocols may have been added or removed in Term Pro since the last look */
+async function reloadProtocols() {
+  if (stats && stats.running) return; // never change a run that is under way
+  try {
+    const list = await invoke('get_protocols');
+    if (JSON.stringify(list) === JSON.stringify(PROTOS)) return;
+    PROTOS = list; fillModes(); refreshPreview();
+  } catch { /* keep the list we have */ }
 }
 let cfgTimer = 0;
 function cfgChanged() {
@@ -279,11 +302,12 @@ function wire() {
 
   // message
   const mode = $('#mode');
-  MODES.forEach(m => mode.add(new Option(m, m)));
-  mode.value = C.mode;
+  fillModes();
+  window.addEventListener('focus', reloadProtocols);
   mode.onchange = () => {
     C.mode = mode.value;
-    if (MODE_ENDING[C.mode]) { C.ending = MODE_ENDING[C.mode]; $('#ending').value = C.ending; }
+    const p = PROTOS.find(x => x.id === C.mode);
+    if (p) { C.ending = p.ending; $('#ending').value = C.ending; }
     showModeFields(); cfgChanged();
   };
   $('#fixed').value = C.fixed;
@@ -340,7 +364,9 @@ async function init() {
   S = { ...DEF, ...saved };
   C = { ...DEF_CFG, ...(saved.cfg || {}) };
   delete S.cfg;
-  if (!MODES.includes(C.mode)) C.mode = DEF_CFG.mode;
+  PROTOS = d.protocols;
+  if (LEGACY[C.mode]) C.mode = LEGACY[C.mode];
+  if (!saved.cfg && PROTOS.length) { C.mode = PROTOS[0].id; C.ending = PROTOS[0].ending; }
   if (!['tcp', 'serial'].includes(S.link)) S.link = 'tcp';
   C.interval_ms = Math.max(10, Math.round(num(C.interval_ms, 1000)));
   if (!THEMES.some(t => t.id === S.theme)) S.theme = DEF.theme;
@@ -353,7 +379,7 @@ async function init() {
   term = new TermKit.Term($('#term'));
   fillPorts(d.ports);
   wire();
-  showLink(); showModeFields();
+  showLink();
   term.note(`Term Pro Diagnostics v${VERSION}`);
   term.note('Connect to a TCP server or open a COM port, pick a message type and press Start.');
   await listen('term', e => { const m = e.payload; if (m.kind === 'tx' && S.tx_own_line) m.own = true; term.push(m); });

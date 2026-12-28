@@ -36,7 +36,7 @@ One 8 MB exe for Windows. No installer, no runtime, nothing left behind.
 
 1. **Download** the exe and put it anywhere: desktop, USB stick or a network share. Or run `TermPro-Setup.exe` to install both apps.
 2. **Run it.** Start a TCP server, connect to a device as a client, or open a COM port.
-3. **Pick a parser** on the Parser tab and watch packages appear as they are scanned.
+3. **Working with parsed data?** Add a protocol on the Protocols tab, and the Parser appears.
 
 > **Needs:** Windows 10 or 11 (x64) with the Microsoft Edge WebView2 Runtime, which is built in to Windows 11 and up-to-date Windows 10.<br>
 > **Portable:** settings live in `TermPro.settings.json` next to the exe. Delete it to reset. The portable exes write nothing to the registry.<br>
@@ -80,9 +80,10 @@ Send boxes understand tokens: `<STX>` `<ETX>` `<CR>` `<LF>` `<ESC>` or any byte 
 </td>
 <td width="50%" valign="top">
 
-### A parser that knows the formats
-- **Dims & Weight**, **Dims only**, **Volume MID** and barcode-only strings
-- **FedEx ADC 3.3.1** SE telegrams with up to three barcodes
+### Protocols, only when you need them
+Term Pro starts as a plain terminal. Add a protocol and the **Parser** appears, turning messages into a table.
+- **Included:** Dims & Weight, Dims Only, Volume MID and **FedEx ADC 3.3.1** SE telegrams with up to three barcodes
+- **Import** more, or [write your own](protocols/README.md): a small text file, no programming
 - Live **read rate**, no-reads and zero dimensions highlighted
 - Reorder and hide columns, export **CSV** (Excel-safe) or **SIM XML**
 
@@ -111,7 +112,7 @@ Turn it on and anyone on the network can watch packages arrive at `http://<this 
 A second portable exe that plays the part of the device. It connects to a TCP server or opens a COM port and sends a message every *X* seconds, from 10 ms up to 24 hours, or once at the click of a button.
 
 - **Fixed string** with control-character tokens, `{n}` for a message number and `{time}` for the clock
-- **Random parser messages:** Dims & Weight, Dims only, Volume MID and FedEx ADC 3.3.1, with your own min / max for every dimension and the weight
+- **Random protocol messages:** the included formats and your own protocols, with your own min / max for every dimension and the weight
 - **FedEx telegrams** with 1 to 3 random barcodes of 1 to 50 characters and a chosen percentage of no-reads
 - **Zero-dimension rate** to test how your system handles failed measurements
 - A **preview** of the next message, live send rate and a "stop after N messages" limit
@@ -150,7 +151,7 @@ Then run `build.bat`. It runs the tests, builds both apps and writes them to `di
 To prepare a new version, set the number and the notes shown in the update popup, then build:
 
 ```powershell
-.\tools\set-version.ps1 1.0.1 "What changed" "What else changed"
+.\tools\set-version.ps1 1.1.1 "What changed" "What else changed"
 ```
 
 Upload the three exes and the contents of `docs/` to the releases page, with `latest.json` last. Running copies read that file, so that is when they start offering the update.
@@ -161,7 +162,9 @@ Upload the three exes and the contents of `docs/` to the releases page, with `la
 | --- | --- |
 | `src/main.rs` | Term Pro window and the commands the interface calls |
 | `src/engine.rs` | TCP server / client, serial, parser feed, log, CSV |
-| `src/parser.rs` | DWS and FedEx parsers, with unit tests |
+| `src/protocol.rs` | Protocol files: checking, parsing and storing them |
+| `src/parser.rs` | Built-in FedEx ADC parser, with unit tests |
+| `protocols/` | The included protocols and the file format guide |
 | `src/simxml.rs` | SIM XML export |
 | `src/webview.rs` | Built-in web view server (HTTP + live events) |
 | `src/ctl.rs` | Control-character tokens, shared by both apps |

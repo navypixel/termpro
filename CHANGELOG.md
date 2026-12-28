@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.1.0 — unreleased
+
+### Protocols
+- New **Protocols** tab. Term Pro starts as a plain TCP and serial terminal, and message formats are added as protocols.
+- Four protocols are included, ready to add: Dims & Weight, Dims Only, Volume MID and FedEx ADC 3.3.1.
+- Import protocol files (`.tpprotocol`), switch protocols on or off, and remove them. The file format is described in [protocols/README.md](protocols/README.md).
+- Protocol files hold data only and can't run anything. Each one is checked against its own sample messages before it is accepted.
+- The Parser tab, its status card and the web view settings appear only when they are needed.
+- Copies of Term Pro already in use keep their four parsers, columns and chosen format when they update.
+
+### Term Pro Diagnostics
+- Message types follow the protocols that are switched on in the Term Pro next to it. On its own, it offers the four included ones.
+- Test messages for imported protocols, with barcodes and no-reads.
+
 ## v1.0.0 — 2026-12-18
 
 The first release of Term Pro and Term Pro Diagnostics.

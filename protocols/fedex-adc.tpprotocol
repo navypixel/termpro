@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "id": "fedex-adc",
+  "name": "FedEx ADC 3.3.1",
+  "version": "1.0.0",
+  "author": "The Pixel Workshop",
+  "description": "FedEx ADC SE telegrams: package, dimensions, weight, up to three barcodes, read rate and a live web view.",
+  "title": "FedEx ADC package data",
+  "parse": { "type": "builtin", "engine": "fedex-se" },
+  "fields": [
+    { "id": "facility", "label": "Facility" },
+    { "id": "system", "label": "System" },
+    { "id": "package", "label": "Package" },
+    { "id": "length", "label": "Length (mm)", "numeric": true },
+    { "id": "width", "label": "Width (mm)", "numeric": true },
+    { "id": "height", "label": "Height (mm)", "numeric": true },
+    { "id": "weight", "label": "Weight (g)", "numeric": true },
+    { "id": "bc1", "label": "Barcode 1" },
+    { "id": "bc2", "label": "Barcode 2" },
+    { "id": "bc3", "label": "Barcode 3" }
+  ],
+  "generate": { "ending": "stxetx" },
+  "samples": [
+    {
+      "message": "0239SEGBZFCAST1CWC001C000005                       -1GBZFCAST1DIM001 00000039.50030.50020.5CM0000",
+      "expect": { "system": "GBZFCAST1CWC001", "length": "395", "width": "305", "height": "205" },
+      "good": false
+    }
+  ]
+}

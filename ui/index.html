@@ -29,6 +29,7 @@
       <button data-page="client">TCP Client</button>
       <button data-page="serial">Serial</button>
       <button data-page="parser">Parser</button>
+      <button data-page="protocols">Protocols</button>
       <button data-page="settings">Settings</button>
       <button data-page="about">About</button>
     </div>
@@ -72,7 +73,7 @@
     <div class="card" data-k="parser" data-go="parser">
       <div class="card-h"><span class="dot"></span><span>Parser</span><span class="max" id="max-parser"></span></div>
       <div class="big"><span class="v" id="v-parser">0</span><span class="u" id="u-parser">records</span></div>
-      <div class="sub" id="s-parser">Dims &amp; Weight</div>
+      <div class="sub" id="s-parser"></div>
       <canvas class="spark" id="sp-parser"></canvas>
     </div>
   </section>
@@ -135,7 +136,7 @@
       <!-- Parser -->
       <section class="page" id="page-parser">
         <div class="bar">
-          <label class="fld"><span>Mode</span><select id="pMode" class="wide"></select></label>
+          <label class="fld"><span>Protocol</span><select id="pMode" class="wide"></select></label>
           <div class="kpi"><b id="pRecords">0</b><small>records</small></div>
           <div class="kpi" id="pRateBox"><b id="pRate">&ndash;</b><small>read rate</small></div>
           <div class="grow"></div>
@@ -151,6 +152,24 @@
             <i class="ic">&#xE9D9;</i>
             <div>Waiting for data&hellip;</div>
             <small>Records appear here as soon as a TCP server, client or serial port receives a matching message.</small>
+          </div>
+        </div>
+      </section>
+
+      <!-- Protocols -->
+      <section class="page" id="page-protocols">
+        <div class="bar">
+          <span class="lead">Protocols teach the Parser to read a kind of message.</span>
+          <div class="grow"></div>
+          <button class="btn primary" id="protoImport"><i class="ic">&#xE8E5;</i>Import file</button>
+        </div>
+        <div class="settings">
+          <h2>Installed</h2>
+          <div id="protoList"></div>
+          <div id="protoErrors"></div>
+          <div id="protoMore">
+            <h2>Included with Term Pro</h2>
+            <div id="protoAvail"></div>
           </div>
         </div>
       </section>
@@ -203,10 +222,12 @@
               <option value="text">Text mode (hidden)</option>
             </select>
           </div>
+          <div id="webSettings">
           <h2>Web view</h2>
           <div class="srow">
             <div><b>Port</b><small>Local port for the live FedEx feed page (localhost only). Takes effect next launch if already running.</small></div>
             <input id="setWebPort" class="port" maxlength="5" inputmode="numeric">
+          </div>
           </div>
           <h2>Updates</h2>
           <div class="srow">
@@ -227,12 +248,13 @@
           <img class="logo big" src="icon.svg" alt="">
           <h1>Term Pro</h1>
           <div class="ver" id="aboutVer">Version 1.0.0</div>
-          <p>A lightweight, portable TCP &amp; serial terminal with a live parser for SICK DWS strings and FedEx ADC SE telegrams.</p>
+          <p>A lightweight, portable TCP &amp; serial terminal, with protocols you can add to turn messages into tables.</p>
           <ul>
             <li>TCP server &mdash; listen on any port, many clients, broadcast send</li>
             <li>TCP client &mdash; connect to any host, live RX / TX, ping</li>
             <li>Serial &mdash; COM port, baud, data bits, parity, stop bits, handshake</li>
-            <li>Parser &mdash; Dims &amp; Weight, Dims Only, Volume MID and FedEx ADC 3.3.1, CSV export, SIM XML, live web view</li>
+            <li>Protocols &mdash; add Dims &amp; Weight, Dims Only, Volume MID or FedEx ADC 3.3.1, or import your own</li>
+            <li>Parser &mdash; live table, read rate, CSV export, SIM XML and web view, once a protocol is added</li>
           </ul>
           <p class="muted">Built in Rust. One exe, nothing to install. Settings travel with the app.</p>
           <div class="links">

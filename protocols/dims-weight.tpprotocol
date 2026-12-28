@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "id": "dims-weight",
+  "name": "Dims & Weight",
+  "version": "1.0.0",
+  "author": "The Pixel Workshop",
+  "description": "Length, width, height and weight strings from SICK dimensioning systems.",
+  "title": "Dimension & weight data",
+  "parse": {
+    "type": "pattern",
+    "pattern": "(?i)L:\\s*(?P<length>[0-9.]+)\\s*\\|\\s*W:\\s*(?P<width>[0-9.]+)\\s*\\|\\s*H:\\s*(?P<height>[0-9.]+)\\s*\\|\\s*Weight:\\s*(?P<weight>[0-9.]+)"
+  },
+  "fields": [
+    { "id": "length", "label": "Length (mm)", "numeric": true },
+    { "id": "width", "label": "Width (mm)", "numeric": true },
+    { "id": "height", "label": "Height (mm)", "numeric": true },
+    { "id": "weight", "label": "Weight (g)", "numeric": true }
+  ],
+  "sim_xml": "dims-weight",
+  "generate": {
+    "template": "L:{length:06.1} | W:{width:05.1} | H:{height:05.1} | Weight:{weight:05.1}",
+    "ending": "crlf"
+  },
+  "samples": [
+    {
+      "message": "L:0600 | W:0400 | H:0300 | Weight:12500",
+      "expect": { "length": "0600", "width": "0400", "height": "0300", "weight": "12500" }
+    }
+  ]
+}

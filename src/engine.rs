@@ -17,8 +17,8 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
-use crate::parser;
-use crate::settings::{Settings, CREATE_NO_WINDOW, MODES};
+use crate::protocol::{self, Added, Field, LoadError, Protocol, Store};
+use crate::settings::{exe_dir, Settings, CREATE_NO_WINDOW};
 use crate::webview::WebView;
 
 const MAX_RECORDS: usize = 2000;
@@ -45,10 +45,10 @@ struct TermMsg<'a> {
 pub struct Record {
     pub id: u64,
     pub ts: String,
+    /// id of the protocol that read it
     pub mode: String,
     pub values: HashMap<String, String>,
     pub good: bool,
-    pub fedex: bool,
     pub raw: String,
 }
 
@@ -80,6 +80,37 @@ pub struct Stats {
     pub records: usize,
     pub log: Option<String>,
     pub web: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct ProtocolInfo {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub author: String,
+    pub description: String,
+    pub title: String,
+    pub fields: Vec<Field>,
+    pub enabled: bool,
+    /// comes with the app, so it can always be added again
+    pub included: bool,
+    /// GOOD READ / NO READ and the read rate
+    pub result: bool,
+    pub web_view: bool,
+    pub sim_xml: bool,
+}
+
+/// Everything the Protocols page shows.
+#[derive(Serialize)]
+pub struct ProtocolsView {
+    pub installed: Vec<ProtocolInfo>,
+    /// included with the app but not added
+    pub available: Vec<ProtocolInfo>,
+    pub errors: Vec<LoadError>,
+    /// id of the protocol in use, "" when there is none
+    pub active: String,
+    /// goes up each time the protocol in use changes and the records are cleared
+    pub epoch: u64,
 }
 
 #[derive(Serialize)]
@@ -207,6 +238,10 @@ fn connect_any(host: &str, port: u16) -> io::Result<TcpStream> {
 pub struct Core {
     app: AppHandle,
     pub settings: Mutex<Settings>,
+    protocols: Mutex<Store>,
+    /// the protocol the Parser is using
+    active: Mutex<Option<Arc<Protocol>>>,
+    epoch: AtomicU64,
     pub mica: AtomicBool,
     // TCP server
     srv_running: AtomicBool,
@@ -247,9 +282,21 @@ pub struct Core {
 
 impl Core {
     pub fn new(app: AppHandle) -> Self {
-        Core {
+        // Term Pro has run from this folder before, but never with protocols
+        // (v1.0.0): keep the parsers it had. New copies start with none.
+        let folder = exe_dir().join(protocol::FOLDER);
+        let upgrade = !folder.exists() && (Settings::path().exists() || exe_dir().join("TermPro.data").exists());
+        let mut store = Store::open(folder);
+        store.create_folder();
+        if upgrade {
+            store.add_all_included();
+        }
+        let core = Core {
             app,
             settings: Mutex::new(Settings::load()),
+            protocols: Mutex::new(store),
+            active: Mutex::new(None),
+            epoch: AtomicU64::new(0),
             mica: AtomicBool::new(false),
             srv_running: AtomicBool::new(false),
             srv_gen: AtomicU64::new(0),
@@ -280,7 +327,9 @@ impl Core {
             good: AtomicU64::new(0),
             web: Arc::new(WebView::new()),
             last_ui: Mutex::new(None),
-        }
+        };
+        core.refresh_active();
+        core
     }
 
     // ------------------------------------------------------------ messages
@@ -342,9 +391,13 @@ impl Core {
 
     // ------------------------------------------------------------ settings
     pub fn update_settings(&self, new: Settings) {
-        let s = new.sanitized();
+        let mut s = new.sanitized();
+        let mut cur = self.settings.lock().unwrap();
+        // these two only change through the protocol commands
+        s.parser_mode = cur.parser_mode.clone();
+        s.protocols_off = cur.protocols_off.clone();
         s.save();
-        *self.settings.lock().unwrap() = s;
+        *cur = s;
     }
 
     // ------------------------------------------------------------ TCP server
@@ -756,6 +809,9 @@ impl Core {
 
     // ------------------------------------------------------------ parser
     fn parser_feed(&self, which: &'static str, text: &str) {
+        if self.active.lock().unwrap().is_none() {
+            return;
+        }
         let raw = text.replace("<STX>", "\u{2}").replace("<ETX>", "\u{3}");
         let mut frames: Vec<String> = Vec::new();
         {
@@ -803,15 +859,14 @@ impl Core {
     }
 
     fn parse_frame(&self, body: &str) {
-        let mode = self.settings.lock().unwrap().parser_mode.clone();
-        let Some(p) = parser::parse(&mode, body) else { return };
+        let Some(proto) = self.active.lock().unwrap().clone() else { return };
+        let Some(p) = proto.parse(body) else { return };
         let rec = Record {
             id: self.rec_id.fetch_add(1, SeqCst) + 1,
             ts: now_ts(),
-            mode,
+            mode: proto.def.id.clone(),
             values: p.values,
             good: p.good,
-            fedex: p.fedex,
             raw: body.to_string(),
         };
         {
@@ -822,11 +877,11 @@ impl Core {
             }
         }
         self.total.fetch_add(1, SeqCst);
-        if rec.fedex && rec.good {
+        if rec.good && proto.has_result() {
             self.good.fetch_add(1, SeqCst);
         }
         let _ = self.app.emit("record", &rec);
-        if rec.fedex && self.web.is_running() {
+        if proto.is_fedex() && self.web.is_running() {
             let v = |k: &str| rec.values.get(k).cloned().unwrap_or_default();
             let j = serde_json::json!({
                 "type": "SE", "ts": rec.ts,
@@ -851,22 +906,147 @@ impl Core {
         self.changed();
     }
 
-    pub fn parser_set_mode(&self, mode: &str) -> Result<(), String> {
-        if !MODES.contains(&mode) {
-            return Err(format!("Unknown parser mode: {mode}"));
-        }
+    pub fn parser_set_mode(&self, id: &str) -> Result<(), String> {
         {
             let mut s = self.settings.lock().unwrap();
-            s.parser_mode = mode.to_string();
+            if self.protocols.lock().unwrap().get(id).is_none() || s.protocols_off.iter().any(|x| x == id) {
+                return Err("That protocol is not installed or is switched off.".into());
+            }
+            s.parser_mode = id.to_string();
             s.save();
         }
-        self.parser_clear();
+        self.refresh_active();
         Ok(())
+    }
+
+    pub fn active_protocol(&self) -> Option<Arc<Protocol>> {
+        self.active.lock().unwrap().clone()
+    }
+
+    // ------------------------------------------------------------ protocols
+    /// Works out which protocol the Parser should use after a change: the
+    /// chosen one, else the first that is switched on. Clears old records
+    /// when it is a different one (or a new version of the same one).
+    fn refresh_active(&self) {
+        let new = {
+            let mut s = self.settings.lock().unwrap();
+            let on: Vec<Arc<Protocol>> = self
+                .protocols
+                .lock()
+                .unwrap()
+                .list()
+                .into_iter()
+                .filter(|p| !s.protocols_off.contains(&p.def.id))
+                .collect();
+            let new = on.iter().find(|p| p.def.id == s.parser_mode).or(on.first()).cloned();
+            let id = new.as_ref().map_or(String::new(), |p| p.def.id.clone());
+            if s.parser_mode != id {
+                s.parser_mode = id;
+                s.save();
+            }
+            new
+        };
+        let changed = {
+            let mut a = self.active.lock().unwrap();
+            let same = match (a.as_ref(), new.as_ref()) {
+                (Some(x), Some(y)) => Arc::ptr_eq(x, y),
+                (None, None) => true,
+                _ => false,
+            };
+            *a = new;
+            !same
+        };
+        if changed {
+            self.epoch.fetch_add(1, SeqCst);
+            self.parser_clear();
+        }
+    }
+
+    pub fn protocols_view(&self) -> ProtocolsView {
+        let off = self.settings.lock().unwrap().protocols_off.clone();
+        let included = protocol::included();
+        let info = |p: &Protocol| ProtocolInfo {
+            id: p.def.id.clone(),
+            name: p.def.name.clone(),
+            version: p.def.version.clone(),
+            author: p.def.author.clone(),
+            description: p.def.description.clone(),
+            title: p.def.title.clone(),
+            fields: p.def.fields.clone(),
+            enabled: !off.contains(&p.def.id),
+            included: included.iter().any(|i| i.def.id == p.def.id),
+            result: p.has_result(),
+            web_view: p.is_fedex(),
+            sim_xml: p.def.sim_xml.is_some(),
+        };
+        let (installed, errors) = {
+            let st = self.protocols.lock().unwrap();
+            (st.list(), st.errors.clone())
+        };
+        ProtocolsView {
+            available: included.iter().filter(|p| !installed.iter().any(|i| i.def.id == p.def.id)).map(&info).collect(),
+            installed: installed.iter().map(|p| info(p)).collect(),
+            errors,
+            epoch: self.epoch.load(SeqCst),
+            active: self.active_protocol().map_or(String::new(), |p| p.def.id.clone()),
+        }
+    }
+
+    fn protocol_added(&self, a: Added) -> String {
+        {
+            let mut s = self.settings.lock().unwrap();
+            if s.protocols_off.contains(&a.id) {
+                s.protocols_off.retain(|x| *x != a.id);
+                s.save();
+            }
+        }
+        self.refresh_active();
+        let mut msg = match &a.replaced {
+            Some(old) => format!("{} updated from {old} to {}.", a.name, a.version),
+            None => format!("{} added.", a.name),
+        };
+        if !a.saved {
+            msg += " This folder is read-only, so it is kept only until Term Pro closes.";
+        }
+        msg
+    }
+
+    pub fn protocol_add(&self, id: &str) -> Result<String, String> {
+        let a = self.protocols.lock().unwrap().add_included(id)?;
+        Ok(self.protocol_added(a))
+    }
+
+    pub fn protocol_import(&self, path: &std::path::Path) -> Result<String, String> {
+        let a = self.protocols.lock().unwrap().add_file(path)?;
+        Ok(self.protocol_added(a))
+    }
+
+    pub fn protocol_remove(&self, id: &str) -> Result<String, String> {
+        let name = self.protocols.lock().unwrap().remove(id)?;
+        {
+            let mut s = self.settings.lock().unwrap();
+            s.protocols_off.retain(|x| x != id);
+            s.save();
+        }
+        self.refresh_active();
+        Ok(format!("{name} removed."))
+    }
+
+    pub fn protocol_enable(&self, id: &str, on: bool) {
+        {
+            let mut s = self.settings.lock().unwrap();
+            s.protocols_off.retain(|x| x != id);
+            if !on {
+                s.protocols_off.push(id.to_string());
+            }
+            s.save();
+        }
+        self.refresh_active();
     }
 
     pub fn export_csv(&self, path: PathBuf, cols: Vec<(String, String)>) -> Result<usize, String> {
         let recs = self.records();
-        let fedex = self.settings.lock().unwrap().parser_mode.starts_with("FedEx");
+        let result = self.active_protocol().map_or(false, |p| p.has_result());
         let cell = |s: &str| {
             let s = if s.starts_with(['=', '+', '@']) { format!("'{s}") } else { s.to_string() };
             format!("\"{}\"", s.replace('"', "\"\""))
@@ -874,7 +1054,7 @@ impl Core {
         let mut out = String::from("\u{feff}");
         let mut head = vec![cell("Time")];
         head.extend(cols.iter().map(|(_, h)| cell(h)));
-        if fedex {
+        if result {
             head.push(cell("Result"));
         }
         out.push_str(&head.join(","));
@@ -882,7 +1062,7 @@ impl Core {
         for r in &recs {
             let mut row = vec![cell(&r.ts)];
             row.extend(cols.iter().map(|(id, _)| cell(r.values.get(id).map(String::as_str).unwrap_or(""))));
-            if fedex {
+            if result {
                 row.push(cell(if r.good { "GOOD READ" } else { "NO READ" }));
             }
             out.push_str(&row.join(","));

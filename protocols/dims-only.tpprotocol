@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "dims-only",
+  "name": "Dims Only",
+  "version": "1.0.0",
+  "author": "The Pixel Workshop",
+  "description": "Length, width and height strings from SICK dimensioning systems.",
+  "title": "Dimension data",
+  "parse": {
+    "type": "pattern",
+    "pattern": "(?i)L:\\s*(?P<length>[0-9.]+)\\s*\\|\\s*W:\\s*(?P<width>[0-9.]+)\\s*\\|\\s*H:\\s*(?P<height>[0-9.]+)"
+  },
+  "fields": [
+    { "id": "length", "label": "Length (mm)", "numeric": true },
+    { "id": "width", "label": "Width (mm)", "numeric": true },
+    { "id": "height", "label": "Height (mm)", "numeric": true }
+  ],
+  "sim_xml": "dims-only",
+  "generate": {
+    "template": "L:{length:06.1} | W:{width:05.1} | H:{height:05.1}",
+    "ending": "crlf"
+  },
+  "samples": [
+    {
+      "message": "L:0600 | W:0400 | H:0300",
+      "expect": { "length": "0600", "width": "0400", "height": "0300" }
+    }
+  ]
+}

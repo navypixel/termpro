@@ -1,21 +1,18 @@
-//! Parsers for SICK DWS strings and FedEx ADC "SE" telegrams.
+//! Built-in parser engine for FedEx ADC "SE" telegrams. Simpler formats are
+//! described by protocol files instead (see protocol.rs).
 //! A negative barcode length field is handled, and offsets are counted in
 //! characters, so non-ASCII bytes cannot shift the fixed-position fields.
 
-use regex::{Captures, Regex};
+use regex::Regex;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
 pub struct Parsed {
     pub values: HashMap<String, String>,
     pub good: bool,
-    pub fedex: bool,
 }
 
 struct Res {
-    dw: Regex,
-    d: Regex,
-    volmid: Regex,
     se_find: Regex,
     elide: Regex,
     aim: Regex,
@@ -26,38 +23,12 @@ struct Res {
 fn res() -> &'static Res {
     static R: OnceLock<Res> = OnceLock::new();
     R.get_or_init(|| Res {
-        dw: Regex::new(
-            r"(?i)L:\s*([0-9.]+)\s*\|\s*W:\s*([0-9.]+)\s*\|\s*H:\s*([0-9.]+)\s*\|\s*Weight:\s*([0-9.]+)",
-        )
-        .unwrap(),
-        d: Regex::new(r"(?i)L:\s*([0-9.]+)\s*\|\s*W:\s*([0-9.]+)\s*\|\s*H:\s*([0-9.]+)").unwrap(),
-        // SICK SIM "Volume MID": three zero-padded decimals (cm), CR ... LF framed
-        volmid: Regex::new(r"^\s*([0-9]{1,6}\.[0-9])\s+([0-9]{1,5}\.[0-9])\s+([0-9]{1,5}\.[0-9])\s*$")
-            .unwrap(),
         se_find: Regex::new(r"[0-9]{4}SE").unwrap(),
         elide: Regex::new(r"<[0-9]{1,4}>").unwrap(),
         aim: Regex::new(r"\]([A-Za-z])([0-9A-Za-z])").unwrap(),
         dims: Regex::new(r"([0-9 .]{6})([0-9 .]{6})([0-9 .]{6})(CM|IN)").unwrap(),
         wt: Regex::new(r"([0-9 .]{6})(KG|LB)").unwrap(),
     })
-}
-
-pub fn parse(mode: &str, body: &str) -> Option<Parsed> {
-    let r = res();
-    match mode {
-        "FedEx ADC 3.3.1" => parse_fedex_se(body),
-        "Dims & Weight" => r.dw.captures(body).map(|c| simple(&c, &["length", "width", "height", "weight"])),
-        "Volume MID" => r.volmid.captures(body.trim()).map(|c| simple(&c, &["length", "width", "height"])),
-        _ => r.d.captures(body).map(|c| simple(&c, &["length", "width", "height"])),
-    }
-}
-
-fn simple(c: &Captures, keys: &[&str]) -> Parsed {
-    let mut values = HashMap::new();
-    for (i, k) in keys.iter().enumerate() {
-        values.insert(k.to_string(), c.get(i + 1).map_or("", |m| m.as_str()).to_string());
-    }
-    Parsed { values, good: true, fedex: false }
 }
 
 /// Substring by character position; out-of-range parts are simply empty.
@@ -146,7 +117,7 @@ pub fn parse_fedex_se(body: &str) -> Option<Parsed> {
         v.insert(format!("bc{n}"), data);
         pos += dlen + 5;
     }
-    Some(Parsed { values: v, good, fedex: true })
+    Some(Parsed { values: v, good })
 }
 
 /// Anchor-based fallback for protocol versions with different offsets.
@@ -197,7 +168,7 @@ fn parse_heuristic(b: &str, c: &[char]) -> Parsed {
         }
         v.insert(format!("bc{n}"), data);
     }
-    Parsed { values: v, good, fedex: true }
+    Parsed { values: v, good }
 }
 
 #[cfg(test)]
@@ -243,8 +214,8 @@ mod tests {
     #[test]
     fn fedex_good_read() {
         let se = build_se(["023.50", "040.00", "030.00"], "012.40", "]C19900269612019012345612345688");
-        let p = parse("FedEx ADC 3.3.1", &se).unwrap();
-        assert!(p.fedex && p.good);
+        let p = parse_fedex_se(&se).unwrap();
+        assert!(p.good);
         assert_eq!(p.values["facility"], "GBZFCA");
         assert_eq!(p.values["system"], "GBZFCAST1CWC001");
         assert_eq!(p.values["package"], "690000000000002");
@@ -258,7 +229,7 @@ mod tests {
     #[test]
     fn fedex_no_read() {
         let se = build_se(["0.0000", "0.0000", "0.0000"], "00.000", "]UN000011?NOCODE");
-        let p = parse("FedEx ADC 3.3.1", &se).unwrap();
+        let p = parse_fedex_se(&se).unwrap();
         assert!(!p.good);
         assert_eq!(p.values["length"], "0");
         assert_eq!(p.values["bc1"], "?NOCODE");
@@ -267,27 +238,17 @@ mod tests {
     #[test]
     fn negative_barcode_length_does_not_panic() {
         let se = build_se(["023.50", "040.00", "030.00"], "012.40", "]C199-999XXXX");
-        let p = parse("FedEx ADC 3.3.1", &se).unwrap();
+        let p = parse_fedex_se(&se).unwrap();
         assert_eq!(p.values["bc1"], "");
     }
 
     #[test]
     fn fedex_from_log_line_with_truncation() {
         let line = "2021-08-04T14:35:14.477: INFO: HLC@ETH1.HOST1;TCPIPServer.transmit;192.168.0.116:56451;;message;;0239SEGBZFCAST1CWC001C000005                       -1GBZFCAST1DIM001 00000039.50030.50020.5CM0000<139>456";
-        let p = parse("FedEx ADC 3.3.1", line).unwrap();
-        assert!(p.fedex);
+        let p = parse_fedex_se(line).unwrap();
         assert_eq!(p.values["system"], "GBZFCAST1CWC001");
         assert_eq!(p.values["length"], "395");
         assert_eq!(p.values["width"], "305");
         assert_eq!(p.values["height"], "205");
-    }
-
-    #[test]
-    fn dims_and_volume_mid() {
-        let p = parse("Dims & Weight", "L:0600 | W:0400 | H:0300 | Weight:12500").unwrap();
-        assert_eq!(p.values["weight"], "12500");
-        let p = parse("Volume MID", "0039.5   030.5  020.5").unwrap();
-        assert_eq!(p.values["length"], "0039.5");
-        assert!(parse("Dims Only", "garbage").is_none());
     }
 }

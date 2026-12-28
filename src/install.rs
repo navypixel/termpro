@@ -25,7 +25,7 @@ pub const DIAG_LNK: &str = "Term Pro - Diagnostics.lnk";
 /// The files and folders an installed copy can have. Uninstall removes only
 /// these, so a folder the user also keeps other things in is left alone.
 const OWN_FILES: [&str; 4] = [MAIN_EXE, DIAG_EXE, "TermPro.settings.json", "TermPro.Diagnostics.settings.json"];
-const OWN_DIRS: [&str; 2] = ["TermPro.data", "TermPro.Diagnostics.data"];
+const OWN_DIRS: [&str; 3] = ["TermPro.data", "TermPro.Diagnostics.data", "TermPro.protocols"];
 
 pub struct Installed {
     pub dir: PathBuf,
@@ -192,7 +192,7 @@ pub fn uninstall() {
     let ok = MessageDialog::new()
         .set_title("Uninstall Term Pro")
         .set_description(format!(
-            "Remove Term Pro and Term Pro - Diagnostics from\n{}\n\nTheir settings and shortcuts are removed too. Close Term Pro - Diagnostics first if it is open.",
+            "Remove Term Pro and Term Pro - Diagnostics from\n{}\n\nTheir settings, protocols and shortcuts are removed too. Close Term Pro - Diagnostics first if it is open.",
             inst.dir.display()
         ))
         .set_level(MessageLevel::Warning)

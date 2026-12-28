@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "volume-mid",
+  "name": "Volume MID",
+  "version": "1.0.0",
+  "author": "The Pixel Workshop",
+  "description": "SICK SIM \"Volume MID\": three zero-padded decimals in cm, sent between CR and LF.",
+  "title": "Volume MID data",
+  "parse": {
+    "type": "pattern",
+    "pattern": "^\\s*(?P<length>[0-9]{1,6}\\.[0-9])\\s+(?P<width>[0-9]{1,5}\\.[0-9])\\s+(?P<height>[0-9]{1,5}\\.[0-9])\\s*$"
+  },
+  "fields": [
+    { "id": "length", "label": "Length (cm)", "numeric": true },
+    { "id": "width", "label": "Width (cm)", "numeric": true },
+    { "id": "height", "label": "Height (cm)", "numeric": true }
+  ],
+  "sim_xml": "volume-mid",
+  "generate": {
+    "template": "{length:06.1}   {width:05.1}  {height:05.1}",
+    "ending": "crlf_wrap"
+  },
+  "samples": [
+    {
+      "message": "0039.5   030.5  020.5",
+      "expect": { "length": "0039.5", "width": "030.5", "height": "020.5" }
+    }
+  ]
+}

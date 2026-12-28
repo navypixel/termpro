@@ -1,15 +1,16 @@
 //! Test-message generator for Term Pro - Diagnostics.
 //!
-//! Every generated format is exactly what Term Pro's parser modes expect
-//! (the unit tests below run each one through Term Pro's real parser):
-//!   Dims & Weight  "L:0060.0 | W:040.0 | H:030.0 | Weight:012.4"   (cm / kg, as the SIM format)
-//!   Dims Only      "L:0060.0 | W:040.0 | H:030.0"
-//!   Volume MID     "0060.0   040.0  030.0"                          (sent as CR ... LF)
-//!   FedEx ADC      SE telegram, fixed positions, 1-3 barcodes        (sent as STX ... ETX)
+//! Sends a fixed string, or messages built from the test-message template of a
+//! protocol (see protocol.rs). FedEx ADC telegrams have their own builder. The
+//! unit tests run every included format through the protocol that parses it.
 
+use std::sync::Arc;
+
+use crate::protocol::{Part, Protocol};
 use serde::Deserialize;
 
-pub const MODES: [&str; 5] = ["Fixed string", "Dims & Weight", "Dims Only", "Volume MID", "FedEx ADC 3.3.1"];
+/// The mode that sends the user's own text. Any other mode is a protocol id.
+pub const FIXED: &str = "Fixed string";
 
 #[derive(Clone, Deserialize)]
 #[serde(default)]
@@ -32,7 +33,7 @@ pub struct GenCfg {
     pub bc_count: u32,
     /// digits | alnum
     pub bc_chars: String,
-    /// % of FedEx messages that are a barcode no-read (?NOCODE)
+    /// % of messages that are a barcode no-read (?NOCODE)
     pub noread_pct: u32,
     /// % of messages with zero dimensions (failed measurement)
     pub zero_pct: u32,
@@ -45,7 +46,7 @@ pub struct GenCfg {
 impl Default for GenCfg {
     fn default() -> Self {
         GenCfg {
-            mode: "Dims & Weight".into(),
+            mode: FIXED.into(),
             fixed: "test".into(),
             ending: "crlf".into(),
             len_min: 10.0,
@@ -73,9 +74,6 @@ impl GenCfg {
     /// Clamp every value so a bad entry can never panic or overflow a field.
     pub fn sanitized(mut self) -> Self {
         let d = GenCfg::default();
-        if !MODES.contains(&self.mode.as_str()) {
-            self.mode = d.mode;
-        }
         if !["none", "cr", "lf", "crlf", "stxetx", "crlf_wrap"].contains(&self.ending.as_str()) {
             self.ending = d.ending;
         }
@@ -151,34 +149,58 @@ pub struct Gen {
     pub rng: Rng,
     /// number of the next message (1, 2, 3 ...)
     pub seq: u64,
+    /// the protocols that can be generated
+    pub protocols: Vec<Arc<Protocol>>,
 }
 
 impl Gen {
     pub fn new() -> Self {
-        Gen { rng: Rng::new(), seq: 1 }
+        Gen { rng: Rng::new(), seq: 1, protocols: Vec::new() }
+    }
+
+    pub fn protocol(&self, mode: &str) -> Option<Arc<Protocol>> {
+        self.protocols.iter().find(|p| p.def.id == mode).cloned()
     }
 
     /// Builds the next message. Returns the bytes to send.
-    pub fn next(&mut self, c: &GenCfg) -> Vec<u8> {
+    pub fn next(&mut self, c: &GenCfg) -> Result<Vec<u8>, String> {
         let n = self.seq;
-        self.seq += 1;
-        let body: Vec<u8> = match c.mode.as_str() {
-            "Fixed string" => {
-                let t = chrono::Local::now().format("%H:%M:%S").to_string();
-                crate::ctl::expand(&c.fixed.replace("{n}", &n.to_string()).replace("{time}", &t))
-            }
-            "FedEx ADC 3.3.1" => self.fedex(c, n).into_bytes(),
-            mode => {
+        let time = || chrono::Local::now().format("%H:%M:%S").to_string();
+        let body = if c.mode == FIXED {
+            crate::ctl::expand(&c.fixed.replace("{n}", &n.to_string()).replace("{time}", &time()))
+        } else {
+            let p = self.protocol(&c.mode).ok_or("That protocol is no longer available. Pick another message type.")?;
+            if p.is_fedex() {
+                self.fedex(c, n).into_bytes()
+            } else {
                 let (l, w, h, wt) = self.dims(c);
-                match mode {
-                    "Dims Only" => format!("L:{l:06.1} | W:{w:05.1} | H:{h:05.1}"),
-                    "Volume MID" => format!("{l:06.1}   {w:05.1}  {h:05.1}"),
-                    _ => format!("L:{l:06.1} | W:{w:05.1} | H:{h:05.1} | Weight:{wt:05.1}"),
+                let no_read = p.def.generate.as_ref().map(|g| g.no_read.clone()).filter(|t| !t.is_empty());
+                let mut s = String::new();
+                for part in &p.template {
+                    match part {
+                        Part::Text(t) => s += t,
+                        Part::Num(name, width, zeros, dec) => {
+                            let v = match name.as_str() {
+                                "length" => l,
+                                "width" => w,
+                                "height" => h,
+                                _ => wt,
+                            };
+                            s += &if *zeros { format!("{v:0width$.dec$}") } else { format!("{v:width$.dec$}") };
+                        }
+                        Part::Barcode => match &no_read {
+                            Some(t) if self.rng.chance(c.noread_pct) => s += t,
+                            _ => s += &self.barcode(c),
+                        },
+                        Part::Seq => s += &n.to_string(),
+                        Part::Time => s += &time(),
+                    }
                 }
-                .into_bytes()
+                crate::ctl::expand(&s)
             }
         };
-        frame(body, &c.ending)
+        self.seq += 1;
+        Ok(frame(body, &c.ending))
     }
 
     fn dims(&mut self, c: &GenCfg) -> (f64, f64, f64, f64) {
@@ -203,7 +225,7 @@ impl Gen {
         (0..len).map(|_| set[(self.rng.next() % set.len() as u64) as usize] as char).collect()
     }
 
-    /// FedEx ADC 3.3.1 SE telegram (layout as validated in Term Pro's parser).
+    /// FedEx ADC 3.3.1 SE telegram (layout as validated in parser.rs).
     fn fedex(&mut self, c: &GenCfg, n: u64) -> String {
         let (l, w, h, wt) = self.dims(c);
         let pkg: String = std::iter::once("69".to_string())
@@ -269,7 +291,15 @@ fn frame(mut body: Vec<u8>, ending: &str) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parser::parse;
+    use crate::parser::Parsed;
+    use crate::protocol::included;
+
+    fn gen(seed: u64) -> Gen {
+        Gen { rng: Rng::seeded(seed), seq: 1, protocols: included().into_iter().map(Arc::new).collect() }
+    }
+    fn parse(mode: &str, m: &str) -> Option<Parsed> {
+        gen(1).protocol(mode).unwrap().parse(m)
+    }
 
     fn cfg(mode: &str, ending: &str) -> GenCfg {
         GenCfg { mode: mode.into(), ending: ending.into(), ..GenCfg::default() }.sanitized()
@@ -280,15 +310,15 @@ mod tests {
 
     #[test]
     fn dims_formats_parse() {
-        let mut g = Gen { rng: Rng::seeded(7), seq: 1 };
+        let mut g = gen(7);
         for _ in 0..200 {
-            let m = unframe(g.next(&cfg("Dims & Weight", "crlf")));
-            let p = parse("Dims & Weight", &m).expect(&m);
+            let m = unframe(g.next(&cfg("dims-weight", "crlf")).unwrap());
+            let p = parse("dims-weight", &m).expect(&m);
             assert!(p.values["weight"].parse::<f64>().unwrap() <= 30.0, "{m}");
-            let m = unframe(g.next(&cfg("Dims Only", "crlf")));
-            assert!(parse("Dims Only", &m).is_some(), "{m}");
-            let m = unframe(g.next(&cfg("Volume MID", "crlf_wrap")));
-            let p = parse("Volume MID", &m).expect(&m);
+            let m = unframe(g.next(&cfg("dims-only", "crlf")).unwrap());
+            assert!(parse("dims-only", &m).is_some(), "{m}");
+            let m = unframe(g.next(&cfg("volume-mid", "crlf_wrap")).unwrap());
+            let p = parse("volume-mid", &m).expect(&m);
             let l: f64 = p.values["length"].parse().unwrap();
             assert!((10.0..=120.0).contains(&l), "{m}");
         }
@@ -296,15 +326,15 @@ mod tests {
 
     #[test]
     fn fedex_parses_with_random_barcodes() {
-        let mut g = Gen { rng: Rng::seeded(42), seq: 1 };
+        let mut g = gen(42);
         for (min, max, count) in [(1, 1, 1), (50, 50, 1), (1, 50, 3), (12, 20, 2)] {
-            let c = GenCfg { bc_min: min, bc_max: max, bc_count: count, bc_chars: "alnum".into(), ..cfg("FedEx ADC 3.3.1", "stxetx") }.sanitized();
+            let c = GenCfg { bc_min: min, bc_max: max, bc_count: count, bc_chars: "alnum".into(), ..cfg("fedex-adc", "stxetx") }.sanitized();
             for _ in 0..100 {
-                let raw = g.next(&c);
+                let raw = g.next(&c).unwrap();
                 assert_eq!(raw[0], 2);
                 assert_eq!(*raw.last().unwrap(), 3);
                 let m = unframe(raw);
-                let p = parse("FedEx ADC 3.3.1", &m).expect(&m);
+                let p = parse("fedex-adc", &m).expect(&m);
                 assert!(p.good, "{m}");
                 assert_eq!(p.values["system"], "GBZFCAST1CWC001");
                 assert_eq!(p.values["package"].len(), 15);
@@ -326,9 +356,9 @@ mod tests {
 
     #[test]
     fn fedex_no_read_and_zero_dims() {
-        let mut g = Gen { rng: Rng::seeded(3), seq: 1 };
-        let c = GenCfg { noread_pct: 100, zero_pct: 100, ..cfg("FedEx ADC 3.3.1", "stxetx") };
-        let p = parse("FedEx ADC 3.3.1", &unframe(g.next(&c))).unwrap();
+        let mut g = gen(3);
+        let c = GenCfg { noread_pct: 100, zero_pct: 100, ..cfg("fedex-adc", "stxetx") };
+        let p = parse("fedex-adc", &unframe(g.next(&c).unwrap())).unwrap();
         assert!(!p.good);
         assert_eq!(p.values["bc1"], "?NOCODE");
         assert_eq!(p.values["length"], "0");
@@ -336,12 +366,38 @@ mod tests {
 
     #[test]
     fn fixed_string_tokens_and_counter() {
-        let mut g = Gen { rng: Rng::seeded(1), seq: 1 };
+        let mut g = gen(1);
         let c = GenCfg { fixed: "<STX>msg {n}<ETX>".into(), ..cfg("Fixed string", "none") };
-        assert_eq!(g.next(&c), b"\x02msg 1\x03");
-        assert_eq!(g.next(&c), b"\x02msg 2\x03");
+        assert_eq!(g.next(&c).unwrap(), b"\x02msg 1\x03");
+        assert_eq!(g.next(&c).unwrap(), b"\x02msg 2\x03");
         let c = GenCfg { fixed: "test".into(), ..cfg("Fixed string", "crlf") };
-        assert_eq!(g.next(&c), b"test\r\n");
+        assert_eq!(g.next(&c).unwrap(), b"test\r\n");
+    }
+
+    #[test]
+    fn templates_barcodes_and_no_reads() {
+        let p = Protocol::from_text(
+            r##"{ "format": 1, "id": "t", "name": "T", "version": "1",
+            "parse": { "type": "pattern", "pattern": "^#(?P<n>[0-9]+) (?P<code>\\S+) (?P<weight>[ 0-9.]{7})$" },
+            "fields": [ { "id": "n", "label": "N" }, { "id": "code", "label": "Code" }, { "id": "weight", "label": "W", "numeric": true } ],
+            "read": { "field": "code", "no_read": ["NOREAD"] },
+            "generate": { "template": "#{n} {barcode} {weight:7.2}", "ending": "crlf", "no_read": "NOREAD" },
+            "samples": [ { "message": "#1 AB   12.30", "expect": { "code": "AB", "weight": "12.30" } } ] }"##,
+        )
+        .unwrap();
+        let mut g = gen(9);
+        g.protocols.push(Arc::new(p));
+        for pct in [0, 100] {
+            let c = GenCfg { noread_pct: pct, ..cfg("t", "crlf") };
+            for _ in 0..50 {
+                let m = unframe(g.next(&c).unwrap());
+                let r = g.protocol("t").unwrap().parse(&m).expect(&m);
+                assert_eq!(r.good, pct == 0, "{m}");
+            }
+        }
+        let seq = g.seq;
+        assert!(g.next(&cfg("gone", "crlf")).is_err());
+        assert_eq!(g.seq, seq, "a failed message must not use up a number");
     }
 
     #[test]

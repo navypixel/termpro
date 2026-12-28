@@ -1,4 +1,4 @@
-// Term Pro v1 - portable TCP & serial terminal with SICK / FedEx parser.
+// Term Pro v1 - portable TCP & serial terminal with a protocol-based parser.
 // Rust + Tauri 2 (WebView2). One exe; settings live next to it.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -7,6 +7,7 @@ mod ctl;
 mod engine;
 mod install;
 mod parser;
+mod protocol;
 mod settings;
 mod simxml;
 mod startup;
@@ -20,7 +21,7 @@ use std::sync::Arc;
 use serde::Serialize;
 use tauri::{Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder};
 
-use engine::{Core, PortInfo, Record, SerialCfg, Stats};
+use engine::{Core, PortInfo, ProtocolsView, Record, SerialCfg, Stats};
 use settings::{Settings, CREATE_NO_WINDOW};
 
 type St<'a> = State<'a, Arc<Core>>;
@@ -33,6 +34,7 @@ struct Init {
     ips: Vec<String>,
     ports: Vec<PortInfo>,
     records: Vec<Record>,
+    protocols: ProtocolsView,
     settings_path: String,
     /// true when this copy was installed by TermPro-Setup.exe
     installed: bool,
@@ -40,13 +42,17 @@ struct Init {
 
 #[tauri::command]
 async fn get_init(st: St<'_>) -> Result<Init, String> {
+    // on its own line: inside Init { .. } the lock would be held until the end,
+    // and protocols_view() needs it too
+    let settings = st.settings.lock().unwrap().clone();
     Ok(Init {
         version: env!("CARGO_PKG_VERSION"),
-        settings: st.settings.lock().unwrap().clone(),
+        settings,
         mica: st.mica.load(SeqCst),
         ips: engine::list_ips(),
         ports: engine::list_ports(),
         records: st.records(),
+        protocols: st.protocols_view(),
         settings_path: Settings::path().display().to_string(),
         installed: install::is_this_copy(),
     })
@@ -147,6 +153,51 @@ async fn parser_set_mode(st: St<'_>, mode: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn get_protocols(st: St<'_>) -> Result<ProtocolsView, String> {
+    Ok(st.protocols_view())
+}
+
+#[derive(Serialize)]
+struct ImportResult {
+    done: Vec<String>,
+    failed: Vec<String>,
+}
+
+/// Lets the user pick protocol files. Bad ones are refused with the reason.
+#[tauri::command]
+async fn protocol_import(st: St<'_>) -> Result<ImportResult, String> {
+    let files = rfd::FileDialog::new()
+        .set_title("Import protocols")
+        .add_filter("Term Pro protocol", &[protocol::EXT])
+        .pick_files()
+        .unwrap_or_default();
+    let mut r = ImportResult { done: Vec::new(), failed: Vec::new() };
+    for f in files {
+        match st.protocol_import(&f) {
+            Ok(m) => r.done.push(m),
+            Err(e) => r.failed.push(format!("{}: {e}", f.file_name().unwrap_or_default().to_string_lossy())),
+        }
+    }
+    Ok(r)
+}
+
+#[tauri::command]
+async fn protocol_add(st: St<'_>, id: String) -> Result<String, String> {
+    st.protocol_add(&id)
+}
+
+#[tauri::command]
+async fn protocol_remove(st: St<'_>, id: String) -> Result<String, String> {
+    st.protocol_remove(&id)
+}
+
+#[tauri::command]
+async fn protocol_enable(st: St<'_>, id: String, on: bool) -> Result<(), String> {
+    st.protocol_enable(&id, on);
+    Ok(())
+}
+
+#[tauri::command]
 async fn parser_clear(st: St<'_>) -> Result<(), String> {
     st.parser_clear();
     Ok(())
@@ -169,11 +220,12 @@ async fn export_csv(st: St<'_>, cols: Vec<(String, String)>) -> Result<Option<St
 }
 
 #[tauri::command]
-async fn export_sim_xml(mode: String) -> Result<Option<String>, String> {
-    let Some(xml) = simxml::for_mode(&mode) else {
-        return Err("This mode has no SIM format expression.".into());
+async fn export_sim_xml(st: St<'_>) -> Result<Option<String>, String> {
+    let kind = st.active_protocol().and_then(|p| p.def.sim_xml.clone());
+    let Some((kind, xml)) = kind.and_then(|k| simxml::for_kind(&k).map(|x| (k, x))) else {
+        return Err("This protocol has no SIM format expression.".into());
     };
-    let name = format!("{}_FORMAT.xml", mode.replace(" & ", "_").replace(' ', "_").to_uppercase());
+    let name = format!("{}_FORMAT.xml", kind.replace('-', "_").to_uppercase());
     let Some(path) = rfd::FileDialog::new()
         .set_title("Save SIM output-format expression")
         .set_file_name(&name)
@@ -286,6 +338,11 @@ fn main() {
             serial_send,
             parser_set_mode,
             parser_clear,
+            get_protocols,
+            protocol_import,
+            protocol_add,
+            protocol_remove,
+            protocol_enable,
             export_csv,
             export_sim_xml,
             log_start,

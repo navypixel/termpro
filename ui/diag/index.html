@@ -110,6 +110,7 @@
         <h3><i class="ic">&#xE8BD;</i>Message</h3>
         <div class="rows">
           <label class="r"><span>Type</span><select id="mode"></select></label>
+          <div class="hint hidden" id="protoHint">Add protocols in Term Pro (Protocols tab) to send random test messages.</div>
           <label class="r" id="fixedRow"><span>Text</span><input id="fixed" spellcheck="false" placeholder="e.g. <STX>test {n}<ETX>"></label>
           <div class="hint" id="fixedHint"><b>&lt;STX&gt; &lt;ETX&gt; &lt;CR&gt; &lt;LF&gt; &lt;0x1B&gt;</b> send control characters &middot; <b>{n}</b> message number &middot; <b>{time}</b> clock</div>
           <label class="r"><span>Ending</span><select id="ending">
@@ -122,20 +123,20 @@
           <h4>Random values</h4>
           <div class="ranges">
             <span></span><small>Min</small><small>Max</small>
-            <span>Length (cm)</span><input type="number" id="len_min" step="0.1" min="0" max="999.9"><input type="number" id="len_max" step="0.1" min="0" max="999.9">
-            <span>Width (cm)</span><input type="number" id="wid_min" step="0.1" min="0" max="999.9"><input type="number" id="wid_max" step="0.1" min="0" max="999.9">
-            <span>Height (cm)</span><input type="number" id="hgt_min" step="0.1" min="0" max="999.9"><input type="number" id="hgt_max" step="0.1" min="0" max="999.9">
+            <span class="lenRow">Length (cm)</span><input class="lenRow" type="number" id="len_min" step="0.1" min="0" max="999.9"><input class="lenRow" type="number" id="len_max" step="0.1" min="0" max="999.9">
+            <span class="widRow">Width (cm)</span><input class="widRow" type="number" id="wid_min" step="0.1" min="0" max="999.9"><input class="widRow" type="number" id="wid_max" step="0.1" min="0" max="999.9">
+            <span class="hgtRow">Height (cm)</span><input class="hgtRow" type="number" id="hgt_min" step="0.1" min="0" max="999.9"><input class="hgtRow" type="number" id="hgt_max" step="0.1" min="0" max="999.9">
             <span class="wtRow">Weight (kg)</span><input class="wtRow" type="number" id="wt_min" step="0.1" min="0" max="999.9"><input class="wtRow" type="number" id="wt_max" step="0.1" min="0" max="999.9">
             <span class="bcRow">Barcode chars</span><input class="bcRow" type="number" id="bc_min" min="1" max="50"><input class="bcRow" type="number" id="bc_max" min="1" max="50">
           </div>
           <div class="rows">
             <div class="r3 bcRow">
-              <label><span>Barcodes</span><select id="bc_count"><option>1</option><option>2</option><option>3</option></select></label>
+              <label class="fxRow"><span>Barcodes</span><select id="bc_count"><option>1</option><option>2</option><option>3</option></select></label>
               <label><span>Characters</span><select id="bc_chars"><option value="digits">0-9</option><option value="alnum">0-9 A-Z</option></select></label>
-              <label><span>No-read %</span><input type="number" id="noread_pct" min="0" max="100"></label>
+              <label class="nrRow"><span>No-read %</span><input type="number" id="noread_pct" min="0" max="100"></label>
             </div>
-            <label class="r bcRow"><span>System ID</span><input id="system" maxlength="15" spellcheck="false"></label>
-            <label class="r"><span>Zero dims %</span><input type="number" id="zero_pct" min="0" max="100" class="port"></label>
+            <label class="r fxRow"><span>System ID</span><input id="system" maxlength="15" spellcheck="false"></label>
+            <label class="r zeroRow"><span>Zero dims %</span><input type="number" id="zero_pct" min="0" max="100" class="port"></label>
           </div>
         </div>
 
@@ -174,9 +175,8 @@
         <p>Sends test traffic to a TCP server or serial device, on a timer you choose.</p>
         <ul>
           <li>Fixed string &mdash; with control characters, message number and clock</li>
-          <li>Dims &amp; Weight, Dims Only, Volume MID &mdash; random dimensions and weight in the SICK SIM format</li>
-          <li>FedEx ADC 3.3.1 &mdash; SE telegrams with random dimensions, weight and 1&ndash;3 barcodes of 1&ndash;50 characters, optional no-reads</li>
-          <li>Every generated format is checked against Term Pro's own parser</li>
+          <li>Random test messages for the protocols added in Term Pro, with your own min / max for each value</li>
+          <li>FedEx ADC 3.3.1 &mdash; SE telegrams with 1&ndash;3 barcodes of 1&ndash;50 characters, optional no-reads</li>
         </ul>
         <p class="muted">Settings are saved next to the exe.</p>
         <div class="links">

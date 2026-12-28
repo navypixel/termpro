@@ -1,7 +1,8 @@
 TERM PRO
 ========
 
-A TCP server / TCP client / serial terminal with a DWS parser.
+A TCP server / TCP client / serial terminal. Add protocols to
+turn messages into tables.
 
 
 PORTABLE - HOW TO USE
@@ -12,6 +13,7 @@ install both apps with Start menu and desktop shortcuts.
 
 Files it creates next to itself:
   TermPro.settings.json   your settings (delete it to reset)
+  TermPro.protocols\      the protocols you have added
   TermPro.data\           WebView2 cache (safe to delete)
 
 If the folder is read-only, the cache goes to the normal user folder
@@ -27,8 +29,10 @@ WHAT IS IN IT
  TCP Client   connect to a host:port, ping it
  Serial       port, baud, data bits, parity (None/Even/Odd),
               stop bits (1/2), handshake (None/RTS-CTS/XON-XOFF)
- Parser       Dims & Weight, Dims only, Volume (mid), barcode-only,
-              FedEx ADC 3.3.1 (SE telegrams), with read-rate KPI,
+ Protocols    add Dims & Weight, Dims Only, Volume MID or FedEx ADC
+              3.3.1, or import a .tpprotocol file. The format is
+              described in protocols\README.md
+ Parser       appears when a protocol is switched on: read-rate KPI,
               column order / hide, CSV export and SIM XML export
  Web view     live FedEx feed at http://<this PC>:<port>/ (Settings)
  Session log  "Log" button writes everything to a text file
@@ -52,7 +56,8 @@ Connects as a TCP client or to a serial port and sends, on a timer
 you choose (10 ms and up, or "Send once"):
  - a fixed string (<STX>-style tokens, {n} = message number,
    {time} = clock), or
- - random parser test messages:
+ - random test messages for the protocols switched on in the Term Pro
+   next to it (on its own: the four included ones):
      Dims & Weight   L:0060.0 | W:040.0 | H:030.0 | Weight:012.4  (CR LF)
      Dims Only       L:0060.0 | W:040.0 | H:030.0                 (CR LF)
      Volume MID      0060.0   040.0  030.0                        (CR ... LF)
@@ -84,7 +89,9 @@ Layout:
   ui\term.js        terminal + right-click menu (shared by both apps)
   ui\diag\          Diagnostics interface
   src\engine.rs     TCP server/client, serial, parser feed, log, CSV
-  src\parser.rs     DWS / FedEx parsers (+ unit tests)
+  src\protocol.rs   protocol files: checks, parsing, storage
+  src\parser.rs     built-in FedEx parser (+ unit tests)
+  protocols\        the included protocols and the format guide
   src\simxml.rs     SIM XML export
   src\webview.rs    built-in web view server (HTTP + live events)
   src\settings.rs   portable settings

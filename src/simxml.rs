@@ -117,11 +117,12 @@ pub fn dims_weight() -> String {
     wrap("DIMS AND WEIGHT", &body)
 }
 
-pub fn for_mode(mode: &str) -> Option<String> {
-    match mode {
-        "Volume MID" => Some(volume_mid()),
-        "Dims Only" => Some(dims_only()),
-        "Dims & Weight" => Some(dims_weight()),
+/// `kind` is the "sim_xml" value of a protocol file.
+pub fn for_kind(kind: &str) -> Option<String> {
+    match kind {
+        "volume-mid" => Some(volume_mid()),
+        "dims-only" => Some(dims_only()),
+        "dims-weight" => Some(dims_weight()),
         _ => None,
     }
 }

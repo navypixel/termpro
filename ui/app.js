@@ -11,19 +11,13 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const MODES = {
-  'Dims & Weight': { title: 'Dimension & weight data',
-    cols: [['length', 'Length (mm)'], ['width', 'Width (mm)'], ['height', 'Height (mm)'], ['weight', 'Weight (g)']] },
-  'Dims Only': { title: 'Dimension data',
-    cols: [['length', 'Length (mm)'], ['width', 'Width (mm)'], ['height', 'Height (mm)']] },
-  'Volume MID': { title: 'Volume MID data',
-    cols: [['length', 'Length (cm)'], ['width', 'Width (cm)'], ['height', 'Height (cm)']] },
-  'FedEx ADC 3.3.1': { title: 'FedEx ADC package data',
-    cols: [['facility', 'Facility'], ['system', 'System'], ['package', 'Package'],
-      ['length', 'Length (mm)'], ['width', 'Width (mm)'], ['height', 'Height (mm)'], ['weight', 'Weight (g)'],
-      ['bc1', 'Barcode 1'], ['bc2', 'Barcode 2'], ['bc3', 'Barcode 3']] },
-};
-const NUMERIC = ['length', 'width', 'height', 'weight'];
+/* Installed protocols (see src/protocol.rs). The Parser only exists while one is switched on. */
+let PROTO = { installed: [], available: [], errors: [], active: '', epoch: -1 };
+const proto = id => PROTO.installed.find(p => p.id === id);
+const active = () => proto(PROTO.active);
+const enabledProtos = () => PROTO.installed.filter(p => p.enabled);
+const protoCols = p => p.fields.map(f => [f.id, f.label]);
+const isNumeric = (p, id) => p.fields.some(f => f.id === id && f.numeric);
 const CARD_COLORS = { server: '#4cc2ff', client: '#b4a0ff', serial: '#f0a830', thru: '#3ccf91', parser: '#ff6b9a' };
 const MAX_ROWS = 2000, HIST = 90;
 
@@ -84,6 +78,7 @@ function applyAppearance(mica) {
 /* ------------------------------------------------------------------ pages */
 const PAGE_META = {
   server: ['', 'TCP Server'], client: ['', 'TCP Client'], serial: ['', 'Serial'],
+  protocols: ['\uEA86', 'Protocols'],
   parser: ['', 'Parser'], settings: ['', 'Settings'], about: ['', 'About'],
 };
 function selectPage(p) {
@@ -211,9 +206,9 @@ function renderStats() {
   setText('max-thru', fmtBytes(spark('thru')) + '/s');
   // parser card
   setText('v-parser', s.records);
-  const fedex = S.parser_mode.startsWith('FedEx');
+  const ap = active(), rated = !!ap && ap.result;
   const rate = s.total ? Math.round(s.good * 100 / s.total) : null;
-  setText('s-parser', fedex ? (rate == null ? 'FedEx · no reads yet' : `FedEx · read rate ${rate}%`) : S.parser_mode);
+  setText('s-parser', !ap ? '' : !rated ? ap.name : rate == null ? 'No reads yet' : `Read rate ${rate}%`);
   const pm = spark('parser'); setText('max-parser', pm ? pm.toFixed(1) + '/s' : '');
 
   // connection pages
@@ -229,7 +224,7 @@ function renderStats() {
 
   // parser KPIs
   setText('pRecords', s.records);
-  $('#pRateBox').style.display = fedex ? '' : 'none';
+  $('#pRateBox').style.display = rated ? '' : 'none';
   setText('pRate', rate == null ? '–' : rate + '%');
   $('#pRateBox').className = 'kpi' + (rate == null ? '' : rate >= 95 ? ' good' : rate >= 80 ? ' warn' : ' bad');
   $('#pWeb').innerHTML = `<i class="ic"></i>${s.web ? 'Web view (live)' : 'Web view'}`;
@@ -245,6 +240,7 @@ function renderStats() {
   $('#sbLog').className = s.log ? 'on' : '';
   $('#sbLog').innerHTML = s.log ? `Log <b>recording</b>` : 'Log <b>off</b>';
   $('#sbLog').title = s.log || '';
+  $('#sbWeb').style.display = s.web || PROTO.installed.some(p => p.enabled && p.web_view) ? '' : 'none';
   setText('sbWeb', s.web ? 'Web view ' + s.web.replace('http://', '').replace(/\/$/, '') : 'Web view off');
 
   if (page === 'server' || page === 'client' || page === 'serial') renderPane();
@@ -282,7 +278,7 @@ function renderPane() {
     html += item('', 'Status', s && s.client ? 'Connected' : s && s.connecting ? 'Connecting…' : 'Disconnected', s && s.client ? 'Up ' + fmtDur(s.client_secs) : '');
     html += item('', 'Remote', s && s.client_peer ? s.client_peer : `${$('#cliHost').value}:${$('#cliPort').value}`);
     html += item('', 'Received', s ? fmtBytes(s.rx_client) : '0 B', s && s._rate ? fmtBytes(s._rate.rc) + '/s now' : '');
-    html += tips(['Ping checks the host is reachable before connecting.', 'Received data is fed to the Parser tab too.']);
+    html += tips(['Ping checks the host is reachable before connecting.', ...(active() ? ['Received data is fed to the Parser tab too.'] : [])]);
     txt = `TCP Client\n${s && s.client_peer}`;
   } else if (page === 'serial') {
     $('#paneTitle').textContent = 'Serial';
@@ -293,22 +289,29 @@ function renderPane() {
     html += tips(['Press refresh after plugging in a USB serial adapter.', 'Mark / Space parity are not supported.']);
     txt = `Serial\n${s && s.serial_desc}`;
   } else if (page === 'parser') {
-    const r = records.find(x => x.id === selectedId);
-    if (r) {
-      $('#paneTitle').textContent = r.fedex ? (r.values.package || 'Package') : 'Record';
-      const cols = MODES[r.mode] ? MODES[r.mode].cols : [];
-      html += kv([['Time', r.ts], ...cols.map(([id, h]) => [h, r.values[id], NUMERIC.includes(id) && isZeroOrEmpty(r.values[id])]),
-        ...(r.fedex ? [['Result', r.good ? 'GOOD READ' : 'NO READ', !r.good]] : [])]);
+    const r = records.find(x => x.id === selectedId), p = active();
+    if (!p) { $('#paneTitle').textContent = 'Parser'; }
+    else if (r) {
+      $('#paneTitle').textContent = r.values.package || 'Record';
+      const cols = protoCols(p);
+      html += kv([['Time', r.ts], ...cols.map(([id, h]) => [h, r.values[id], isNumeric(p, id) && isZeroOrEmpty(r.values[id])]),
+        ...(p.result ? [['Result', r.good ? 'GOOD READ' : 'NO READ', !r.good]] : [])]);
       html += `<h4>Raw message</h4><div class="raw">${esc(r.raw)}</div>`;
       txt = cols.map(([id, h]) => `${h}: ${r.values[id] || ''}`).join('\n') + '\nRaw: ' + r.raw;
     } else {
-      $('#paneTitle').textContent = MODES[S.parser_mode].title;
+      $('#paneTitle').textContent = p.title || p.name;
       html += tips(['Select a record to see its details.', 'Select it again to clear the selection.', 'Empty or zero dimensions are highlighted.']);
-      html += item('', 'Mode', S.parser_mode);
-      if (S.parser_mode.startsWith('FedEx')) html += item('', 'Web view', 'Live FedEx feed in your browser', 'Parser › Web view');
-      else html += item('', 'SIM XML', 'Export this format for the SICK SIM', 'Parser › SIM XML');
-      txt = S.parser_mode;
+      html += item('', 'Protocol', p.name, 'Version ' + p.version);
+      if (p.web_view) html += item('', 'Web view', 'Live FedEx feed in your browser', 'Parser › Web view');
+      if (p.sim_xml) html += item('', 'SIM XML', 'Export this format for the SICK SIM', 'Parser › SIM XML');
+      txt = p.name;
     }
+  } else if (page === 'protocols') {
+    $('#paneTitle').textContent = 'Protocols';
+    html += tips(['A protocol teaches the Parser to read one kind of message.', 'With none switched on, the Parser is hidden.', 'Protocol files hold data only, so they can\'t run anything on this PC.']);
+    html += item('\uEA86', 'Installed', String(PROTO.installed.length), enabledProtos().length + ' switched on');
+    if (active()) html += item('\uE73E', 'In use', active().name, 'Change it on the Parser tab');
+    txt = PROTO.installed.map(p => `${p.name} ${p.version}${p.enabled ? '' : ' (off)'}`).join('\n');
   } else if (page === 'settings') {
     $('#paneTitle').textContent = 'Settings';
     html += tips(['Changes save automatically.', 'Delete the settings file to reset everything.']);
@@ -328,53 +331,58 @@ function renderPane() {
 }
 
 /* ------------------------------------------------------------------ parser table */
-function modeCols(mode = S.parser_mode) {
-  const m = MODES[mode];
-  const ids = m.cols.map(c => c[0]);
-  const order = ((S.col_order || {})[mode] || []).filter(i => ids.includes(i));
+/** column ids in the user's order: saved order first, then any new ones */
+function colOrder(p) {
+  const ids = p.fields.map(f => f.id);
+  const order = ((S.col_order || {})[p.id] || []).filter(i => ids.includes(i));
   ids.forEach(i => { if (!order.includes(i)) order.push(i); });
-  const hidden = new Set((S.col_hidden || {})[mode] || []);
-  const head = Object.fromEntries(m.cols);
-  return order.filter(i => !hidden.has(i)).map(i => [i, head[i]]);
+  return order;
+}
+function shownCols(p) {
+  const hidden = new Set((S.col_hidden || {})[p.id] || []);
+  const head = Object.fromEntries(protoCols(p));
+  return colOrder(p).filter(i => !hidden.has(i)).map(i => [i, head[i]]);
 }
 function renderTable() {
-  const cols = modeCols(), fedex = S.parser_mode.startsWith('FedEx');
+  const p = active(); if (!p) return;
+  const cols = shownCols(p);
   $('#pTable thead').innerHTML = '<tr><th>Time</th>' +
-    cols.map(([i, h]) => `<th class="${NUMERIC.includes(i) ? 'num' : ''}">${esc(h)}</th>`).join('') +
-    (fedex ? '<th>Result</th>' : '') + '<th style="width:100%"></th></tr>';
+    cols.map(([i, h]) => `<th class="${isNumeric(p, i) ? 'num' : ''}">${esc(h)}</th>`).join('') +
+    (p.result ? '<th>Result</th>' : '') + '<th style="width:100%"></th></tr>';
   const tb = $('#pTable tbody'); tb.innerHTML = '';
   const frag = document.createDocumentFragment();
-  for (let i = records.length - 1; i >= 0; i--) frag.appendChild(rowEl(records[i], cols, fedex));
+  for (let i = records.length - 1; i >= 0; i--) frag.appendChild(rowEl(records[i], cols, p));
   tb.appendChild(frag);
   $('#pEmpty').style.display = records.length ? 'none' : '';
-  $('#pXml').style.display = fedex ? 'none' : '';
+  $('#pXml').style.display = p.sim_xml ? '' : 'none';
+  $('#pWeb').style.display = p.web_view ? '' : 'none';
 }
-function rowEl(r, cols, fedex) {
+function rowEl(r, cols, p) {
   const tr = document.createElement('tr');
   tr.dataset.id = r.id;
   if (r.id === selectedId) tr.classList.add('sel');
   tr.innerHTML = `<td class="ts">${esc(r.ts)}</td>` + cols.map(([id]) => {
-    const v = r.values[id] ?? ''; const num = NUMERIC.includes(id);
+    const v = r.values[id] ?? ''; const num = isNumeric(p, id);
     return `<td class="${num ? 'num' : ''}${num && isZeroOrEmpty(v) ? ' bad' : ''}">${v === '' ? (num ? '—' : '') : esc(v)}</td>`;
-  }).join('') + (fedex ? `<td><span class="pill ${r.good ? 'good' : 'bad'}">${r.good ? 'GOOD READ' : 'NO READ'}</span></td>` : '') + '<td></td>';
+  }).join('') + (p.result ? `<td><span class="pill ${r.good ? 'good' : 'bad'}">${r.good ? 'GOOD READ' : 'NO READ'}</span></td>` : '') + '<td></td>';
   return tr;
 }
 function onRecord(r) {
-  if (r.mode !== S.parser_mode) return;
+  const p = active();
+  if (!p || r.mode !== p.id) return;
   records.push(r);
   const tb = $('#pTable tbody');
   if (records.length > MAX_ROWS) { const old = records.shift(); const el = tb.querySelector(`tr[data-id="${old.id}"]`); if (el) el.remove(); }
-  tb.insertBefore(rowEl(r, modeCols(), S.parser_mode.startsWith('FedEx')), tb.firstChild);
+  tb.insertBefore(rowEl(r, shownCols(p), p), tb.firstChild);
   $('#pEmpty').style.display = 'none';
 }
 function openColumns() {
-  const mode = S.parser_mode, m = MODES[mode];
+  const p = active(); if (!p) return;
+  const mode = p.id;
   S.col_order = S.col_order || {}; S.col_hidden = S.col_hidden || {};
-  const ids = m.cols.map(c => c[0]);
-  let order = (S.col_order[mode] || []).filter(i => ids.includes(i));
-  ids.forEach(i => { if (!order.includes(i)) order.push(i); });
+  const order = colOrder(p);
   const hidden = new Set(S.col_hidden[mode] || []);
-  const head = Object.fromEntries(m.cols);
+  const head = Object.fromEntries(protoCols(p));
   const list = $('#colsList');
   const draw = () => {
     list.innerHTML = '';
@@ -396,6 +404,65 @@ function openColumns() {
   const commit = () => { S.col_order[mode] = [...order]; S.col_hidden[mode] = [...hidden]; saveSettings(); renderTable(); };
   draw();
   $('#colsDlg').showModal();
+}
+
+/* ------------------------------------------------------------------ protocols */
+/** Shows the installed protocols and hides or shows everything about the Parser. */
+function applyProtocols(view) {
+  const changed = view.epoch !== PROTO.epoch;
+  PROTO = view;
+  S.parser_mode = PROTO.active;
+  const on = !!active();
+  document.body.classList.toggle('no-parser', !on);
+  $('#webSettings').style.display = PROTO.installed.some(p => p.enabled && p.web_view) ? '' : 'none';
+  const sel = $('#pMode'); sel.innerHTML = '';
+  enabledProtos().forEach(p => sel.add(new Option(p.name, p.id)));
+  sel.value = PROTO.active;
+  if (changed) { records = []; selectedId = null; } // the engine cleared its records too
+  renderTable(); renderProtocols();
+  if (!on && page === 'parser') selectPage('protocols');
+}
+function renderProtocols() {
+  const row = (p, ctl) => `<div class="srow proto${p.enabled ? '' : ' off'}" data-id="${esc(p.id)}">
+    <div><b>${esc(p.name)} <span class="pver">${esc(p.version)}</span></b><small>${esc(p.description || 'No description')}</small>
+    ${p.author ? `<small class="by">By ${esc(p.author)}</small>` : ''}</div><div class="inline">${ctl}</div></div>`;
+  $('#protoList').innerHTML = PROTO.installed.length
+    ? PROTO.installed.map(p => row(p, `<button class="btn danger" data-act="remove">Remove</button>
+        <label class="switch" title="Switch on or off"><input type="checkbox" data-act="enable" ${p.enabled ? 'checked' : ''}><i></i></label>`)).join('')
+    : '<div class="srow none"><div><b>No protocols yet</b><small>Term Pro works as a plain terminal. Add a protocol to turn on the Parser.</small></div></div>';
+  $('#protoErrors').innerHTML = PROTO.errors.map(e =>
+    `<div class="srow perr"><div><b>${esc(e.file)}</b><small>Not loaded: ${esc(e.error)}</small></div></div>`).join('');
+  $('#protoMore').style.display = PROTO.available.length ? '' : 'none';
+  $('#protoAvail').innerHTML = PROTO.available.map(p => row({ ...p, enabled: true }, '<button class="btn" data-act="add">Add</button>')).join('');
+}
+async function refreshProtocols() { applyProtocols(await call('get_protocols')); renderPane(); poll(); }
+function wireProtocols() {
+  $('#protoImport').onclick = async () => {
+    const r = await call('protocol_import').catch(() => null); if (!r) return;
+    r.done.forEach(m => toast(m, 'good')); r.failed.forEach(m => toast(m, 'bad'));
+    if (r.done.length) refreshProtocols();
+  };
+  $('#page-protocols').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const id = b.closest('.proto').dataset.id;
+    if (b.dataset.act === 'add') {
+      b.disabled = true;
+      const m = await call('protocol_add', { id }).catch(() => null);
+      if (m) toast(m, 'good');
+    } else {
+      const p = proto(id);
+      const extra = p.included ? 'You can add it again at any time.' : 'You will need its file to add it again.';
+      if (!confirm(`Remove ${p.name}? ${extra}`)) return;
+      const m = await call('protocol_remove', { id }).catch(() => null);
+      if (m) toast(m, 'good');
+    }
+    refreshProtocols();
+  });
+  $('#protoList').addEventListener('change', async e => {
+    if (e.target.dataset.act !== 'enable') return;
+    await call('protocol_enable', { id: e.target.closest('.proto').dataset.id, on: e.target.checked }).catch(() => {});
+    refreshProtocols();
+  });
 }
 
 /* ------------------------------------------------------------------ wiring */
@@ -475,11 +542,9 @@ function wire() {
 
   // parser
   const pm = $('#pMode');
-  Object.keys(MODES).forEach(m => pm.add(new Option(m, m)));
   pm.onchange = async () => {
-    S.parser_mode = pm.value; records = []; selectedId = null;
     await call('parser_set_mode', { mode: pm.value }).catch(() => {});
-    renderTable(); renderPane(); poll();
+    refreshProtocols();
   };
   $('#pTable tbody').addEventListener('click', e => {
     const tr = e.target.closest('tr'); if (!tr) return;
@@ -497,16 +562,18 @@ function wire() {
   };
   $('#pExport').onclick = async () => {
     if (!records.length) return toast('Nothing to export yet.');
-    const msg = await call('export_csv', { cols: modeCols() }).catch(() => null);
+    const msg = await call('export_csv', { cols: shownCols(active()) }).catch(() => null);
     if (msg) toast(msg, 'good');
   };
   $('#pXml').onclick = async () => {
-    const msg = await call('export_sim_xml', { mode: S.parser_mode }).catch(() => null);
+    const msg = await call('export_sim_xml').catch(() => null);
     if (msg) toast(msg, 'good');
   };
   $('#pWeb').onclick = async () => { const u = await call('webview_open').catch(() => null); if (u) toast('Web view running at ' + u, 'good'); poll(); };
   $('#pCols').onclick = openColumns;
   $('#colsDone').onclick = () => $('#colsDlg').close();
+
+  wireProtocols();
 
   // settings
   ThemeKit.build($('#themeGrid'), $('#accentSw'),
@@ -569,8 +636,8 @@ async function init() {
   $('#serHs').value = ['OFF', 'RTS/CTS', 'XON/XOFF'].includes(S.handshake) ? S.handshake : 'OFF';
   wire();
   applyAppearance(false);
-  $('#pMode').value = S.parser_mode;
-  records = d.records.filter(r => r.mode === S.parser_mode);
+  applyProtocols(d.protocols);
+  records = d.records.filter(r => r.mode === PROTO.active);
   renderTable();
   localLine('server', `Welcome to Term Pro v${VERSION}`);
   localLine('server', "Pick a port and press 'Start server' to begin listening.");
