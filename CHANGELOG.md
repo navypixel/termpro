@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.1.0 — unreleased
+## v1.1.0 — 2026-12-28
 
 ### Protocols
 - New **Protocols** tab. Term Pro starts as a plain TCP and serial terminal, and message formats are added as protocols.

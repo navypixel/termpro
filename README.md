@@ -30,9 +30,9 @@ One 8 MB exe for Windows. No installer, no runtime, nothing left behind.
 
 | App | What it does | Download |
 | --- | --- | --- |
-| <img src="docs/assets/logo.png" width="20" align="center"> **Term Pro** | TCP server, TCP client, serial terminal and parser | [`TermPro.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro.exe) (8.2 MB) |
-| <img src="docs/assets/logo-diagnostics.png" width="20" align="center"> **Term Pro Diagnostics** | Sends random test telegrams on a timer | [`TermPro-Diagnostics.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro-Diagnostics.exe) (6.9 MB) |
-| <img src="docs/assets/logo.png" width="20" align="center"> **Installer** | Both apps, with Start menu and desktop shortcuts | [`TermPro-Setup.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro-Setup.exe) (21.5 MB) |
+| <img src="docs/assets/logo.png" width="20" align="center"> **Term Pro** | TCP server, TCP client, serial terminal and parser | [`TermPro.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro.exe) (8.4 MB) |
+| <img src="docs/assets/logo-diagnostics.png" width="20" align="center"> **Term Pro Diagnostics** | Sends random test telegrams on a timer | [`TermPro-Diagnostics.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro-Diagnostics.exe) (8.1 MB) |
+| <img src="docs/assets/logo.png" width="20" align="center"> **Installer** | Both apps, with Start menu and desktop shortcuts | [`TermPro-Setup.exe`](https://github.com/navypixel/termpro/releases/latest/download/TermPro-Setup.exe) (23.0 MB) |
 
 1. **Download** the exe and put it anywhere: desktop, USB stick or a network share. Or run `TermPro-Setup.exe` to install both apps.
 2. **Run it.** Start a TCP server, connect to a device as a client, or open a COM port.
