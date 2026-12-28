@@ -34,7 +34,7 @@ WHAT IS IN IT
               described in protocols\README.md
  Parser       appears when a protocol is switched on: read-rate KPI,
               column order / hide, CSV export and SIM XML export
- Web view     live FedEx feed at http://<this PC>:<port>/ (Settings)
+ Web view     live FedEx feed at http://localhost:<port>/ (this PC only)
  Session log  "Log" button writes everything to a text file
  Terminal     streams: text joins the current line and a
               new line starts only after CR / LF ("test" + "test" with

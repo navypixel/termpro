@@ -177,7 +177,7 @@
 <div class="hero">
   <div class="wrap">
     <img class="logo" src="assets/logo.png" alt="">
-    <div class="eyebrow"><b>●</b> Version 1.0 · built in Rust</div>
+    <div class="eyebrow"><b>●</b> Version 1.1 · built in Rust</div>
     <h1>The terminal and the parser<br><span class="grad">in one window.</span></h1>
     <p class="lead">A portable TCP &amp; serial terminal for dimensioning, weighing and scanning systems. See the raw stream, the parsed packages and the read rate, live.</p>
     <div class="ctas">
@@ -188,8 +188,8 @@
       <a class="btn" href="https://github.com/navypixel/termpro">View on GitHub</a>
     </div>
     <p class="meta">Windows 10 &amp; 11 · single exe · no installer · MIT licensed</p>
-    <img class="shot" src="assets/screenshot-parser.png" width="1282" height="822"
-      alt="Term Pro parsing FedEx ADC telegrams: a live table of packages with dimensions, weight and barcodes, a 95% read rate and a details pane with the raw telegram">
+    <img class="shot" src="assets/screenshot-parser.png" width="1280" height="820"
+      alt="Term Pro parsing FedEx ADC telegrams: a live table of packages with dimensions, weight and barcodes, the read rate and a details pane with the raw telegram">
   </div>
 </div>
 
@@ -213,18 +213,31 @@
         </ul>
         <div class="tokens"><span>&lt;STX&gt;</span><span>&lt;ETX&gt;</span><span>&lt;CR&gt;</span><span>&lt;LF&gt;</span><span>&lt;ESC&gt;</span><span>&lt;0x1B&gt;</span></div>
       </div>
-      <img class="shot" src="assets/screenshot-terminal.png" width="1282" height="822" loading="lazy"
+      <img class="shot" src="assets/screenshot-terminal.png" width="1280" height="820" loading="lazy"
         alt="Term Pro TCP server tab streaming dimension messages with timestamps, RX labels and the sender's address">
     </div>
 
     <div class="split flip">
+      <div class="text" style="--dot: var(--green)">
+        <div class="kicker" style="color:var(--green)">Protocols</div>
+        <h2>Add only what you need.</h2>
+        <p class="sub" style="margin-bottom:0">Term Pro starts as a plain terminal. Message formats are protocols: add one and the parser appears.</p>
+        <ul>
+          <li><b>Included:</b> Dims &amp; Weight, Dims Only, Volume MID and FedEx ADC 3.3.1</li>
+          <li><b>Import more</b>, or write your own as a small text file</li>
+          <li><b>Checked first:</b> a protocol must read its own sample messages, and can't run anything</li>
+        </ul>
+      </div>
+      <img class="shot" src="assets/screenshot-protocols.png" width="1280" height="820" loading="lazy"
+        alt="The Protocols tab: Dims &amp; Weight and FedEx ADC installed and switched on, with Dims Only and Volume MID ready to add">
+    </div>
+
+    <div class="split">
       <div class="text" style="--dot: var(--pink)">
-        <div class="kicker" style="color:var(--pink)">Protocols</div>
+        <div class="kicker" style="color:var(--pink)">Parser</div>
         <h2>Packages, not bytes.</h2>
         <p class="sub" style="margin-bottom:0">Pick a format and every telegram becomes a row: dimensions, weight and barcodes, with no-reads and zero dimensions highlighted.</p>
         <ul>
-          <li><b>Add only what you need:</b> formats are protocols, and the parser stays hidden without one</li>
-          <li><b>Dims &amp; Weight</b>, Dims Only and Volume MID, or import your own</li>
           <li><b>FedEx ADC 3.3.1</b> SE telegrams with up to three barcodes</li>
           <li><b>Live read rate</b> on the status card</li>
           <li><b>Reorder and hide columns</b>, export CSV or SIM XML</li>
@@ -254,7 +267,7 @@
       </div>
       <div class="card" style="--c: var(--green)">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
-        <h3>Live web view</h3><p>Anyone on the network can watch packages arrive in a browser, raw telegram one click away.</p>
+        <h3>Live web view</h3><p>Watch packages arrive in a browser on the same PC, raw telegram one click away.</p>
       </div>
       <div class="card" style="--c: var(--pink)">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></div>
@@ -262,7 +275,7 @@
       </div>
       <div class="card" style="--c: var(--blue)">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M7 7 5.6 5.6M18.4 18.4 17 17M7 17l-1.4 1.4M18.4 5.6 17 7"/><circle cx="12" cy="12" r="4"/></svg></div>
-        <h3>Your look</h3><p>Dark or light, six accent colours, terminal font, size and timestamp colour.</p>
+        <h3>Your look</h3><p>Eight themes, eight accent colours, terminal font, size and timestamp colour.</p>
       </div>
     </div>
   </div>
@@ -304,8 +317,8 @@
             Download Diagnostics <small>8.1 MB</small>
           </a>
         </div>
-        <img class="shot" src="assets/screenshot-diagnostics.png" width="1242" height="802" loading="lazy"
-          alt="Term Pro Diagnostics sending a random FedEx telegram every 0.5 seconds with three barcodes and 15% no-reads">
+        <img class="shot" src="assets/screenshot-diagnostics.png" width="1240" height="800" loading="lazy"
+          alt="Term Pro Diagnostics sending a random FedEx telegram every 0.5 seconds with three barcodes and a few no-reads">
       </div>
     </div>
   </div>

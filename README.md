@@ -18,7 +18,7 @@ One 8 MB exe for Windows. No installer, no runtime, nothing left behind.
 ![Portable](https://img.shields.io/badge/portable-single%20exe-3ccf91?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-f0a830?style=flat-square)
 
-<img src="docs/assets/screenshot-parser.png" width="900" alt="Term Pro parsing FedEx ADC telegrams: a live table of packages with dimensions, weight and up to three barcodes, a 95% read-rate figure and a details pane with the raw telegram">
+<img src="docs/assets/screenshot-parser.png" width="900" alt="Term Pro parsing FedEx ADC telegrams: a live table of packages with dimensions, weight and up to three barcodes, the read rate and a details pane with the raw telegram">
 
 </div>
 
@@ -75,6 +75,8 @@ Send boxes understand tokens: `<STX>` `<ETX>` `<CR>` `<LF>` `<ESC>` or any byte 
 <tr>
 <td width="50%" valign="top">
 
+<img src="docs/assets/screenshot-protocols.png" alt="The Protocols tab: Dims & Weight and FedEx ADC installed and switched on, with Dims Only and Volume MID ready to add">
+
 <img src="docs/assets/screenshot-webview.png" alt="The live parser feed in a browser: each package as a card with dimensions, weight, three barcodes and a GOOD READ or NO READ badge">
 
 </td>
@@ -88,7 +90,7 @@ Term Pro starts as a plain terminal. Add a protocol and the **Parser** appears, 
 - Reorder and hide columns, export **CSV** (Excel-safe) or **SIM XML**
 
 ### A live web view
-Turn it on and anyone on the network can watch packages arrive at `http://<this PC>:8745/`, with every barcode and the raw telegram one click away.
+Turn it on and watch packages arrive in a browser on the same PC, at `http://localhost:8745/`, with every barcode and the raw telegram one click away.
 
 </td>
 </tr>
@@ -103,7 +105,7 @@ Turn it on and anyone on the network can watch packages arrive at `http://<this 
 | **Serial** | Baud, data bits, parity, stop bits, RTS/CTS or XON/XOFF handshake |
 | **Status cards** | Server, client, serial, throughput and parser, each with a live graph |
 | **Session log** | One click writes every byte to a text file, control characters included |
-| **Appearance** | Dark or light, six accent colours, terminal font, size and timestamp colour |
+| **Appearance** | Eight themes, eight accent colours, terminal font, size and timestamp colour |
 
 ## Term Pro Diagnostics
 
@@ -120,7 +122,7 @@ A second portable exe that plays the part of the device. It connects to a TCP se
 Every generated format is checked in the unit tests against Term Pro's own parser, so what Diagnostics sends is what Term Pro (and your line) expects.
 
 <div align="center">
-<img src="docs/assets/screenshot-diagnostics.png" width="900" alt="Term Pro Diagnostics sending a random FedEx ADC telegram every 0.5 seconds with three barcodes and 15% no-reads, its terminal showing each sent telegram">
+<img src="docs/assets/screenshot-diagnostics.png" width="900" alt="Term Pro Diagnostics sending a random FedEx ADC telegram every 0.5 seconds with three barcodes and a few no-reads, its terminal showing each sent telegram">
 </div>
 
 ## Under the hood

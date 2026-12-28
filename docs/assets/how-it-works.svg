@@ -97,7 +97,7 @@
     <rect x="918" y="98" width="28" height="28" rx="7" fill="#1d2622"/>
     <use href="#bolt" transform="translate(920 100) scale(1.0)" fill="url(#green)"/>
     <text x="958" y="108" font-weight="600">Live web view</text>
-    <text x="958" y="128" font-size="12.5" fill="#a49dbd">any browser on the network</text>
+    <text x="958" y="128" font-size="12.5" fill="#a49dbd">in a browser on the same PC</text>
     <rect x="900" y="160" width="240" height="64" rx="12" fill="#ffffff" fill-opacity=".05" stroke="#fff" stroke-opacity=".1"/>
     <text x="920" y="188" font-weight="600">CSV export</text>
     <text x="920" y="208" font-size="12.5" fill="#a49dbd">Excel-safe, your column order</text>
